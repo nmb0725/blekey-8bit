@@ -11,7 +11,7 @@ from macros import (
     KeyEvent, MouseEvent, MouseMoveEvent, WheelEvent, DelayEvent,
     get_macro_registry, parse_custom_macro
 )
-from settings import load_settings
+from settings import load_settings, load_custom_macro, USER_MACRO_PREFIX
 from wifi_manager import connect_wifi_async, disconnect_wifi
 import web_config
 from web_config import start_web_server, stop_web_server
@@ -33,6 +33,8 @@ def _build_config():
     configs = SETTINGS.get("button_configs", [])
     pins = []
     macros = []
+    # 多个按键复用同一 USER 方案时共享一个 KeyMacro 实例，节省堆内存
+    user_cache = {}
     for i, cfg in enumerate(configs):
         macro_name = cfg.get("macro", "F12_AUTO")
         # 单个非法引脚（如 6-11 接 flash、34-39 无上拉）不能让整机启动崩溃
@@ -51,8 +53,19 @@ def _build_config():
             macros.append(macro)
         elif macro_name == "DISABLED":
             macros.append(None)
+        elif isinstance(macro_name, str) and macro_name.startswith(USER_MACRO_PREFIX):
+            preset_name = macro_name[len(USER_MACRO_PREFIX):]
+            if preset_name not in user_cache:
+                preset_data = load_custom_macro(preset_name)
+                user_cache[preset_name] = parse_custom_macro(preset_data) if preset_data else None
+            macro = user_cache[preset_name]
+            if macro is None:
+                print("button %d user preset '%s' missing, disabled" % (i, preset_name))
+            macros.append(macro)
         else:
             macros.append(MACRO_REGISTRY.get(macro_name, MACRO_REGISTRY.get("F12_AUTO")))
+    del user_cache
+    gc.collect()
     for g in SETTINGS.get("gnd_pins", [19, 21, 25]):
         try:
             Pin(g, Pin.OUT, 0)
@@ -142,8 +155,6 @@ class MyHID(HID):
                 buf[2] = key
             try:
                 self._ble.gatts_notify(self.conn_handle, self.k_rep, buf)
-                if not pressed and mod != 0:
-                    self._ble.gatts_notify(self.conn_handle, self.k_rep, b'\x00\x00\x00\x00\x00\x00\x00\x00')
             except:
                 pass
 
@@ -252,6 +263,9 @@ async def wait_for_exit_trigger():
         # 无有效触发键：永不退出，避免 min([]) 抛异常
         while True:
             await asyncio.sleep_ms(500)
+    # 先等待触发键全部松开一次，避免 WiFi 秒连时刚进入配置模式就误触退出
+    while any(button_pins[idx].value() == 0 for idx in trigger_indices if 0 <= idx < len(button_pins)):
+        await asyncio.sleep_ms(50)
     press_start = [0] * len(trigger_indices)
     while True:
         for i, idx in enumerate(trigger_indices):
@@ -297,9 +311,11 @@ async def config_mode():
     # 同时还有 BLE 广播/连接在抢占时隙，会直接把 TCP 打到重传超时
     # （表现：前 1KB 能发出，之后 [Errno 116] ETIMEDOUT）。
     # 配置模式的唯一出口是 machine.reset()，因此这里关掉 BLE 不需要恢复。
+    ble_disabled = False
     try:
         ble_hid._ble.active(False)
         ble_hid.conn_handle = None
+        ble_disabled = True
         print("BLE disabled for config mode")
     except Exception as e:
         print("BLE disable failed:", e)
@@ -317,15 +333,8 @@ async def config_mode():
             err_blink = asyncio.create_task(_blink_led(80))
         await wait_for_exit_trigger()
         print("Exit trigger detected, saving and rebooting...")
-        stop_web_server()
-        await asyncio.sleep_ms(300)
-        try:
-            os.sync()
-        except:
-            pass
-        machine.reset()
     except Exception as e:
-        # 配置模式内部异常不能杀死扫描任务
+        # 配置模式内部异常不能让设备进入 BLE 已关但未重启的僵尸状态
         print("Config mode error:", e)
     finally:
         stop_web_server()
@@ -333,7 +342,19 @@ async def config_mode():
             server_task.cancel()
         if err_blink:
             err_blink.cancel()
-        config_mode_trigger = False
+        if ble_disabled:
+            await asyncio.sleep_ms(300)
+            try:
+                os.sync()
+            except:
+                pass
+            machine.reset()
+        else:
+            try:
+                disconnect_wifi()
+            except:
+                pass
+            config_mode_trigger = False
 
 async def button_scanner():
     global config_mode_trigger
@@ -425,7 +446,9 @@ async def _scan_once():
                         if macro.cancel == 1 and active_tasks[i]:
                             active_tasks[i].cancel()
                             active_tasks[i] = None
-                        ble_hid.release_all()
+                        elif active_tasks[i] is None:
+                            # 任务已自然结束时兜底释放，避免与任务 finally 重复发包
+                            ble_hid.release_all()
                     elif macro.key is not None:
                         ble_hid.send_raw(macro.modifiers, macro.key, False)
                     elif macro.button:

@@ -1,337 +1,805 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
-<meta charset='utf-8'>
-<title>Macro Editor</title>
-<meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta charset="utf-8">
+<title>BLEKey 宏编辑器</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+:root{
+  --bg:#0b0f14;--card:#131a22;--card2:#18222d;--bd:#263241;--bd2:#34465a;
+  --txt:#e6edf3;--mut:#8b9bb0;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--pur:#a78bfa;
+}
 *{box-sizing:border-box}
-body{font-family:sans-serif;padding:16px;background:#111;color:#eee;max-width:600px;margin:0 auto}
-h1{color:#58a6ff;font-size:20px;margin:0 0 8px}
-h2{color:#58a6ff;font-size:15px;margin:16px 0 8px;border-bottom:1px solid #333;padding-bottom:4px}
-label{display:block;font-size:12px;color:#888;margin:6px 0 2px}
-input[type=text],input[type=number]{padding:5px;background:#222;border:1px solid #333;color:#eee;border-radius:3px}
-.event-row{display:flex;gap:4px;margin:4px 0;align-items:center;flex-wrap:wrap;padding:6px;background:#1a1a1a;border-radius:4px}
-.event-row select,.event-row input{padding:4px;background:#222;border:1px solid #333;color:#eee;border-radius:3px;font-size:12px}
-.event-row .evt-type{width:70px}
-.event-row .evt-delay{width:60px}
-.event-row .evt-action{width:70px}
-.event-row .evt-mod-select{width:100px}
-.event-row .evt-mod-hidden{width:55px}
-.event-row .evt-key-select{width:80px}
-.event-row .evt-key-hidden{width:55px}
-.event-row .evt-key{width:55px}
-.event-row .evt-button{width:75px}
-.event-row .evt-x,.event-row .evt-y,.event-row .evt-delta{width:55px}
-.event-row .evt-move{padding:4px 6px;background:#222;border:1px solid #333;color:#888;border-radius:3px;cursor:pointer;font-size:14px;line-height:1;min-width:24px;text-align:center}
-.event-row .evt-move:hover{background:#333;color:#eee}
-.event-row .evt-move:disabled{opacity:0.3;cursor:not-allowed}
-.event-row .evt-del{padding:4px 8px;background:#d32f2f33;border:1px solid #d32f2f;color:#ff5252;border-radius:3px;cursor:pointer;font-size:14px}
-.event-row .evt-del:hover{background:#d32f2f66}
-.evt-params{display:inline-flex;gap:4px;align-items:center}
-.actions{margin-top:16px;display:flex;gap:8px}
-.btn{padding:8px 20px;border:none;border-radius:4px;cursor:pointer;font-size:14px}
-.btn:hover{opacity:0.9}
-.btn-save{background:#238636;color:#fff}
-.btn-save:hover{background:#2ea043}
-.btn-back{background:#333;color:#eee}
-.btn-back:hover{background:#444}
-.btn-add{background:#1a5fb4;color:#fff;margin-top:8px}
-.btn-add:hover{background:#2a7fd4}
-.setting-row{display:flex;align-items:center;gap:8px;margin:4px 0}
-.setting-row input[type=number]{width:120px}
-.setting-row input[type=checkbox]{width:18px;height:18px}
-#msg{padding:8px;margin:8px 0;border-radius:4px;display:none;font-size:13px}
-#msg.ok{display:block;background:#23863633;border:1px solid #238636;color:#3fb950}
-#msg.err{display:block;background:#d32f2f33;border:1px solid #d32f2f;color:#ff5252}
-#btn-info{color:#888;font-size:13px}
-#btn-macro{color:#58a6ff}
-.convert-hint{display:none;color:#888;font-size:12px;margin:4px 0;font-style:italic}
-.btn[disabled]{opacity:0.6;cursor:not-allowed}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 48px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.title-grp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.title-grp h1{margin:0;font-size:17px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
+.pill.acc{color:var(--acc);border-color:#38bdf844}
+.pill.pur{color:var(--pur);border-color:#a78bfa44}
+.pill.warn{color:var(--warn);border-color:#f59e0b55;display:none}
+.pill.warn.show{display:inline-flex}
+.btn{border:1px solid var(--bd);border-radius:8px;padding:7px 13px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;color:var(--txt);background:var(--card2)}
+.btn:hover:not([disabled]){border-color:var(--bd2);filter:brightness(1.08)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-pri{background:var(--ok);color:#04160a;border-color:transparent;font-weight:600}
+.btn-acc{background:#38bdf81f;color:var(--acc);border-color:#38bdf855}
+.btn-pur{background:#a78bfa22;color:var(--pur);border-color:#a78bfa55}
+.btn-dan{background:#ef444422;color:#fca5a5;border-color:#ef444466}
+.btn-rec{background:#ef4444;color:#fff;border-color:transparent;font-weight:600}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:15px 16px;margin-bottom:14px}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.card-hd h2{margin:0;font-size:15px;font-weight:600}
+.hint{font-size:12px;color:var(--mut)}
+input[type=text],input[type=number],select{
+  padding:6px 8px;background:#0d131a;border:1px solid var(--bd);color:var(--txt);border-radius:7px;font-size:13px;outline:none
+}
+input:focus,select:focus{border-color:var(--acc)}
+input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar select{flex:1;min-width:170px}
+.rec-card{border-color:#38bdf833;transition:.2s}
+.rec-card.recording{border-color:var(--err);box-shadow:0 0 0 1px #ef444466,0 0 24px #ef44441f;background:#1a1216}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
+.recording .dot{background:var(--err);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}
+.rec-opts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.opt{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);cursor:pointer}
+.opt input[type=number]{width:66px;padding:4px 6px;font-size:12px}
+.meter{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:12px;color:var(--mut)}
+.pbar{width:96px;height:6px;background:#0d131a;border-radius:99px;overflow:hidden;border:1px solid var(--bd)}
+.pbar i{display:block;height:100%;width:0;background:var(--acc);transition:.2s}
+.pbar i.warn{background:var(--warn)}
+.pbar i.err{background:var(--err)}
+.live-key{font-size:12px;color:#fca5a5;font-weight:500;min-height:18px;margin-top:6px;display:none}
+.recording .live-key{display:block}
+.ev-list{display:flex;flex-direction:column;gap:6px}
+.event-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 9px;background:var(--card2);border:1px solid var(--bd);border-radius:9px;border-left:3px solid var(--acc)}
+.event-row[data-type=mouse]{border-left-color:var(--pur)}
+.event-row[data-type=move]{border-left-color:#14b8a6}
+.event-row[data-type=wheel]{border-left-color:var(--warn)}
+.event-row[data-type=delay]{border-left-color:var(--mut)}
+.ev-num{font-size:11px;color:var(--mut);min-width:20px;text-align:right;font-variant-numeric:tabular-nums}
+.event-row select,.event-row input{padding:4px 6px;font-size:12px}
+.event-row .evt-type{width:76px}
+.event-row .evt-delay{width:68px}
+.event-row .evt-action{width:74px}
+.event-row .evt-mod-select{width:110px}
+.event-row .evt-mod-hidden,.event-row .evt-key-hidden{width:56px}
+.event-row .evt-key-select{width:96px}
+.event-row .evt-button{width:78px}
+.event-row .evt-x,.event-row .evt-y,.event-row .evt-delta{width:62px}
+.evt-params{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+.row-act{display:inline-flex;gap:4px;margin-left:auto}
+.icbtn{padding:3px 7px;background:#0d131a;border:1px solid var(--bd);color:var(--mut);border-radius:6px;cursor:pointer;font-size:12px;line-height:1.3}
+.icbtn:hover:not([disabled]){color:var(--txt);border-color:var(--bd2)}
+.icbtn[disabled]{opacity:.3;cursor:not-allowed}
+.icbtn.del{color:#fca5a5;border-color:#ef444455;background:#ef444418}
+.icbtn.del:hover{background:#ef444433}
+.empty{text-align:center;padding:24px;color:var(--mut);border:1px dashed var(--bd);border-radius:9px;font-size:13px}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.mcard{padding:9px 10px;border-radius:9px;border:1px solid var(--bd);background:#0d131a;cursor:pointer;transition:.15s}
+.mcard:hover{border-color:var(--bd2)}
+.mcard.on{border-color:var(--acc);background:#38bdf818}
+.mcard b{display:block;font-size:13px;margin-bottom:2px}
+.mcard span{font-size:11px;color:var(--mut);display:block;line-height:1.35}
+.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
+.sfield{display:flex;flex-direction:column;gap:4px}
+.sfield label{font-size:12px;color:var(--mut)}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;padding-top:16px}
+.chk input{width:16px;height:16px;accent-color:var(--acc)}
+.save-panel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.preset-save-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
+.preset-save-box input[type=text]{width:200px}
+.banner{padding:9px 12px;border-radius:9px;font-size:12px;margin-bottom:12px;background:#38bdf816;border:1px solid #38bdf844;color:#bae6fd;display:none}
+.banner.show{display:block}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;z-index:99;transition:.2s;max-width:90vw;border:1px solid var(--bd);background:#18222d;color:var(--txt);box-shadow:0 8px 24px #0008}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:#22c55e88;background:#0f291a;color:#86efac}
+#toast.err{border-color:#ef444488;background:#2b1114;color:#fca5a5}
+#toast.warn{border-color:#f59e0b88;background:#2b200e;color:#fde68a}
+@media(max-width:680px){
+  .modes{grid-template-columns:1fr 1fr}
+  .sgrid{grid-template-columns:1fr}
+  .chk{padding-top:4px}
+  .meter{margin-left:0}
+}
 </style>
 </head>
 <body>
-<h1>Macro Editor</h1>
-<p id="btn-info">Button #<span id="btn-index">-</span> (Pin <span id="btn-pin">-</span>) &mdash; macro: <span id="btn-macro">-</span></p>
-<div id='msg'></div>
-<div id='convert-hint' class='convert-hint'>Saving will convert this button to a CUSTOM macro</div>
-<h2>Events</h2>
-<div id='events'></div>
-<button class='btn btn-add' onclick="addEvent();markDirty()">+ Add Event</button>
-<h2>Macro Settings</h2>
-<label>Auto Interval (ms, 0 = off)</label>
-<input id='auto_interval' type='number' value='0'>
-<div class='setting-row'>
-  <input id='long_press' type='checkbox'>
-  <label style='margin:0'>Long Press Mode</label>
+<div class="wrap">
+  <header class="topbar">
+    <div class="title-grp">
+      <button class="btn btn-sm" onclick="goBack()">← 返回</button>
+      <h1 id="page-title">宏编辑器</h1>
+      <span class="pill acc" id="target-pill">加载中...</span>
+      <span class="pill warn" id="dirty-pill">● 未保存</span>
+    </div>
+    <div class="bar">
+      <button class="btn btn-pri" id="btn-save-top" onclick="primarySave()">保存</button>
+    </div>
+  </header>
+
+  <div class="banner" id="info-banner"></div>
+
+  <div class="card">
+    <div class="card-hd">
+      <h2>从方案库 / 内置宏载入</h2>
+      <span class="hint">可将任意已保存的自定义方案或内置宏载入下方进行复用与微调</span>
+    </div>
+    <div class="bar">
+      <select id="load-select"><option value="">-- 选择要载入的方案 --</option></select>
+      <button class="btn btn-acc btn-sm" onclick="loadFromSelect()">载入到编辑器</button>
+    </div>
+  </div>
+
+  <div class="card rec-card" id="rec-card">
+    <div class="card-hd" style="margin-bottom:4px">
+      <div class="bar">
+        <span class="dot"></span>
+        <h2>按键录制</h2>
+        <span class="hint">在浏览器中直接按键盘录制宏序列（零 ESP32 算力开销）</span>
+      </div>
+      <button class="btn btn-rec btn-sm" id="rec-btn" onclick="toggleRecord()">⏺ 开始录制</button>
+    </div>
+    <div class="live-key" id="live-key">正在监听键盘输入… 请直接按下要录制的按键或组合键，完成后点击「停止录制」按钮。</div>
+    <div class="rec-opts">
+      <label class="opt"><input type="radio" name="rec-time" value="real" checked> 真实间隔</label>
+      <label class="opt"><input type="radio" name="rec-time" value="fixed"> 固定间隔 <input type="number" id="rec-fixed-ms" value="30" min="10" max="5000"> ms</label>
+      <label class="opt"><input type="checkbox" id="rec-replace"> 开始录制时清空现有事件</label>
+      <div class="meter">
+        <span id="meter-txt">0 / 60 条 · 0 B</span>
+        <div class="pbar"><i id="meter-bar"></i></div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:8px">提示：支持组合键（如 Ctrl+C / Shift+A）与单按修饰键；系统级快捷键（如 Win、Alt+Tab、Ctrl+W）可能被浏览器拦截，录完可手动微调。</div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>事件序列</h2>
+        <span class="hint">延迟(ms)表示「发送该事件后等待的时间」（固件最小步长 10ms）</span>
+      </div>
+      <div class="bar">
+        <button class="btn btn-acc btn-sm" onclick="addEvent();markDirty()">+ 添加事件</button>
+        <button class="btn btn-dan btn-sm" onclick="clearAllEvents()">清空全部</button>
+      </div>
+    </div>
+    <div class="ev-list" id="events"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <h2>触发行为设置</h2>
+      <span class="hint">点选下方快捷模式，或手动微调参数</span>
+    </div>
+    <div class="modes">
+      <div class="mcard" id="mode-once" onclick="pickMode('once')"><b>单次触发</b><span>按下后执行一次完整序列</span></div>
+      <div class="mcard" id="mode-toggle" onclick="pickMode('toggle')"><b>开关循环</b><span>按一次开启连发，再按停止</span></div>
+      <div class="mcard" id="mode-hold" onclick="pickMode('hold')"><b>长按执行</b><span>按住执行，松开立即停止</span></div>
+      <div class="mcard" id="mode-holdauto" onclick="pickMode('holdauto')"><b>长按连发</b><span>按住时按间隔循环，松开停</span></div>
+    </div>
+    <div class="sgrid">
+      <div class="sfield">
+        <label>循环间隔 Auto Interval (ms, 0=关闭)</label>
+        <input id="auto_interval" type="number" min="0" max="60000" value="0">
+      </div>
+      <label class="chk"><input id="long_press" type="checkbox"> 长按模式 (Long Press)</label>
+      <label class="chk"><input id="cancel" type="checkbox" checked> 松开时中断 (Cancel on Release)</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd"><h2>保存与方案复用</h2></div>
+    <div class="save-panel">
+      <div class="bar">
+        <button class="btn btn-pri" id="btn-save-main" onclick="primarySave()">保存到当前按键</button>
+        <button class="btn" onclick="goBack()">返回控制台</button>
+      </div>
+      <span class="hint" id="save-hint">保存为本按键独立 CUSTOM 宏，不影响其他按键</span>
+    </div>
+
+    <div class="preset-save-box" id="preset-save-box">
+      <span style="font-size:13px;font-weight:500;color:var(--pur)">★ 另存为共享方案：</span>
+      <input type="text" id="preset-name" maxlength="24" placeholder="英文/数字/_/- 如 SKILL_1">
+      <label class="opt" id="bind-wrap"><input type="checkbox" id="bind-after-save" checked> 同时绑定到当前按键</label>
+      <button class="btn btn-pur btn-sm" id="btn-save-preset" onclick="saveAsPreset()">保存为可复用方案</button>
+    </div>
+  </div>
 </div>
-<div class='setting-row'>
-  <input id='cancel' type='checkbox' checked>
-  <label style='margin:0'>Cancel on Release</label>
-</div>
-<div class='actions'>
-<button class='btn btn-save' onclick='saveMacro()'>Save</button>
-<button class='btn btn-back' onclick="goBack()">Back</button>
-</div>
+<div id="toast"></div>
+
 <script>
-var idx=new URLSearchParams(location.search).get('index');
-document.getElementById('btn-index').textContent=idx;
-var ET=0;
-var dirty=false;
-var saving=false;
-var msgTimer=null;
-var saveBtn=document.querySelector('.btn-save');
-function apiFetch(url,opts,noJson){
-  opts=opts||{};
-  return new Promise(function(res,rej){
-    var t=setTimeout(function(){rej(new Error('Timeout'))},8000);
-    fetch(url,opts).then(function(r){
-      clearTimeout(t);
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      return noJson?r:r.json();
-    }).then(res).catch(function(e){clearTimeout(t);rej(e);});
-  });
-}
-function markDirty(){dirty=true;}
-function goBack(){if(dirty&&!confirm('Unsaved changes, leave anyway?'))return;location.href='/';}
-function wireDirty(){
-  var ev=document.getElementById('events');
-  ev.addEventListener('input',markDirty);
-  ev.addEventListener('change',markDirty);
-  ev.addEventListener('click',function(e){if(e.target.closest('button'))markDirty();});
-  ['auto_interval','long_press','cancel'].forEach(function(id){document.getElementById(id).addEventListener('change',markDirty);});
-}
-var KEYCODES=[
-  {l:'A',v:0x04},{l:'B',v:0x05},{l:'C',v:0x06},{l:'D',v:0x07},
-  {l:'E',v:0x08},{l:'F',v:0x09},{l:'G',v:0x0A},{l:'H',v:0x0B},
-  {l:'I',v:0x0C},{l:'J',v:0x0D},{l:'K',v:0x0E},{l:'L',v:0x0F},
-  {l:'M',v:0x10},{l:'N',v:0x11},{l:'O',v:0x12},{l:'P',v:0x13},
-  {l:'Q',v:0x14},{l:'R',v:0x15},{l:'S',v:0x16},{l:'T',v:0x17},
-  {l:'U',v:0x18},{l:'V',v:0x19},{l:'W',v:0x1A},{l:'X',v:0x1B},
-  {l:'Y',v:0x1C},{l:'Z',v:0x1D},
-  {l:'1',v:0x1E},{l:'2',v:0x1F},{l:'3',v:0x20},{l:'4',v:0x21},
-  {l:'5',v:0x22},{l:'6',v:0x23},{l:'7',v:0x24},{l:'8',v:0x25},
-  {l:'9',v:0x26},{l:'0',v:0x27},
-  {l:'-',v:0x2D},{l:'=',v:0x2E},{l:'[',v:0x2F},{l:']',v:0x30},
-  {l:'\\',v:0x31},{l:';',v:0x33},{l:'\'',v:0x34},{l:'`',v:0x35},
-  {l:',',v:0x36},{l:'.',v:0x37},{l:'/',v:0x38},
-  {l:'Enter',v:0x28},{l:'Escape',v:0x29},{l:'Backspace',v:0x2A},
-  {l:'Tab',v:0x2B},{l:'Space',v:0x2C},{l:'Caps Lock',v:0x39},
-  {l:'F1',v:0x3A},{l:'F2',v:0x3B},{l:'F3',v:0x3C},{l:'F4',v:0x3D},
-  {l:'F5',v:0x3E},{l:'F6',v:0x3F},{l:'F7',v:0x40},{l:'F8',v:0x41},
-  {l:'F9',v:0x42},{l:'F10',v:0x43},{l:'F11',v:0x44},{l:'F12',v:0x45},
-  {l:'Print Screen',v:0x46},{l:'Scroll Lock',v:0x47},{l:'Pause',v:0x48},
-  {l:'Insert',v:0x49},{l:'Home',v:0x4A},{l:'Page Up',v:0x4B},
-  {l:'Delete',v:0x4C},{l:'End',v:0x4D},{l:'Page Down',v:0x4E},
-  {l:'→',v:0x4F},{l:'←',v:0x50},{l:'↓',v:0x51},{l:'↑',v:0x52},
-  {l:'Ctrl',v:0xE0},{l:'Shift',v:0xE1},{l:'Alt',v:0xE2},{l:'Win',v:0xE3}
-];
+var qs=new URLSearchParams(location.search);
+var idxParam=qs.get('index');
+var presetParam=qs.get('preset');
+var isPresetMode=(presetParam!==null);
+var btnIdx=isPresetMode?null:parseInt(idxParam,10);
+var currentPresetName=(isPresetMode&&presetParam!=='__new__')?presetParam:'';
+
+var ET=0, dirty=false, saving=false, toastTimer=null;
+var MAX_EVENTS=60, MAX_JSON_BYTES=7000;
+var recording=false, recLastTime=0, recPendingMod=0, recModStart=0, recModUsed=false;
+var allMacros=[], allPresets=[];
+
+var KEYCODES=[{l:'(None)',v:0x00}];
+var CODE_TO_HID={};
+(function(){
+  var i;
+  for(i=0;i<26;i++){var ch=String.fromCharCode(65+i);KEYCODES.push({l:ch,v:4+i});CODE_TO_HID['Key'+ch]=4+i;}
+  for(i=1;i<=9;i++){KEYCODES.push({l:''+i,v:0x1D+i});CODE_TO_HID['Digit'+i]=0x1D+i;}
+  KEYCODES.push({l:'0',v:0x27});CODE_TO_HID.Digit0=0x27;
+  var extra=[
+    ['Enter','Enter',0x28],['Escape','Escape',0x29],['Backspace','Backspace',0x2A],
+    ['Tab','Tab',0x2B],['Space','Space',0x2C],['-','Minus',0x2D],['=','Equal',0x2E],
+    ['[','BracketLeft',0x2F],[']','BracketRight',0x30],['\\','Backslash',0x31],
+    [';','Semicolon',0x33],['\'','Quote',0x34],['`','Backquote',0x35],
+    [',','Comma',0x36],['.','Period',0x37],['/','Slash',0x38],['Caps Lock','CapsLock',0x39]
+  ];
+  for(i=1;i<=12;i++)extra.push(['F'+i,'F'+i,0x39+i]);
+  extra=extra.concat([
+    ['PrtSc','PrintScreen',0x46],['ScrLk','ScrollLock',0x47],['Pause','Pause',0x48],
+    ['Insert','Insert',0x49],['Home','Home',0x4A],['PgUp','PageUp',0x4B],
+    ['Delete','Delete',0x4C],['End','End',0x4D],['PgDn','PageDown',0x4E],
+    ['→','ArrowRight',0x4F],['←','ArrowLeft',0x50],['↓','ArrowDown',0x51],['↑','ArrowUp',0x52],
+    ['Num0','Numpad0',0x62],['Num1','Numpad1',0x59],['Num2','Numpad2',0x5A],['Num3','Numpad3',0x5B],
+    ['Num4','Numpad4',0x5C],['Num5','Numpad5',0x5D],['Num6','Numpad6',0x5E],['Num7','Numpad7',0x5F],
+    ['Num8','Numpad8',0x60],['Num9','Numpad9',0x61],['NumEnter','NumpadEnter',0x58]
+  ]);
+  extra.forEach(function(x){KEYCODES.push({l:x[0],v:x[2]});CODE_TO_HID[x[1]]=x[2];});
+  CODE_TO_HID.NumpadDivide=0x54;CODE_TO_HID.NumpadMultiply=0x55;
+  CODE_TO_HID.NumpadSubtract=0x56;CODE_TO_HID.NumpadAdd=0x57;CODE_TO_HID.NumpadDecimal=0x63;
+})();
 var MODIFIERS=[
   {l:'None',v:0},{l:'Ctrl',v:1},{l:'Shift',v:2},{l:'Alt',v:4},{l:'Win',v:8},
   {l:'Ctrl+Shift',v:3},{l:'Ctrl+Alt',v:5},{l:'Shift+Alt',v:6},
-  {l:'Ctrl+Shift+Alt',v:7},{l:'Ctrl+Shift+Alt+Win',v:15}
+  {l:'Ctrl+Shift+Alt',v:7},{l:'Ctrl+Win',v:9},{l:'Shift+Win',v:10},{l:'All',v:15}
 ];
-apiFetch('/api/settings').then(function(d){
-  var s=d.settings;
-  var btn=s.button_configs[idx];
-  document.getElementById('btn-pin').textContent=btn.pin;
-  document.getElementById('btn-macro').textContent=btn.macro||'--';
-  if(btn.macro&&btn.macro!=='CUSTOM'&&btn.macro!=='DISABLED'){
-    document.getElementById('convert-hint').style.display='block';
+var MOD_CODES={
+  ControlLeft:1,ControlRight:1,ShiftLeft:2,ShiftRight:2,AltLeft:4,AltRight:4,MetaLeft:8,MetaRight:8
+};
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(t,c){
+  var el=document.getElementById('toast');
+  el.textContent=t;el.className='show '+(c||'');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.className='';},c==='err'?4500:3000);
+}
+function markDirty(){dirty=true;document.getElementById('dirty-pill').classList.add('show');updateMeter();}
+function clearDirty(){dirty=false;document.getElementById('dirty-pill').classList.remove('show');}
+function goBack(){
+  if(recording)stopRecord();
+  if(dirty&&!confirm('有未保存的修改，确定离开吗？'))return;
+  location.href='/';
+}
+function apiFetch(url,opts){
+  opts=opts||{};
+  return new Promise(function(res,rej){
+    var t=setTimeout(function(){rej(new Error('请求超时'));},9000);
+    fetch(url,opts).then(function(r){
+      clearTimeout(t);
+      if(!r.ok)return r.text().then(function(tx){throw new Error(tx||('HTTP '+r.status));});
+      return r.json();
+    }).then(res).catch(function(e){clearTimeout(t);rej(e);});
+  });
+}
+function showBanner(text){
+  var b=document.getElementById('info-banner');
+  b.textContent=text;b.classList.toggle('show',!!text);
+}
+function populateLoadSelect(){
+  var sel=document.getElementById('load-select');
+  var h='<option value="">-- 选择要载入的自定义方案或内置宏 --</option>';
+  if(allPresets.length){
+    h+='<optgroup label="我的自定义方案">';
+    allPresets.forEach(function(n){h+='<option value="USER:'+esc(n)+'">★ '+esc(n)+'</option>';});
+    h+='</optgroup>';
   }
-  if(btn.custom_events){
-    loadMacro(btn.custom_events);
-  }else if(btn.macro&&btn.macro!=='DISABLED'){
-    apiFetch('/api/macro/'+btn.macro).then(function(m){loadMacro(m)}).catch(function(e){msg('Macro load failed: '+e.message,'err');});
+  var builtins=allMacros.filter(function(n){return n!=='DISABLED'&&n!=='CUSTOM';});
+  if(builtins.length){
+    h+='<optgroup label="内置宏">';
+    builtins.forEach(function(n){h+='<option value="'+esc(n)+'">'+esc(n)+'</option>';});
+    h+='</optgroup>';
   }
-  wireDirty();
-  dirty=false;
-}).catch(function(e){msg('Load failed: '+e.message,'err');});
+  sel.innerHTML=h;
+}
+function loadFromSelect(){
+  var v=document.getElementById('load-select').value;
+  if(!v){toast('请先选择一个方案','warn');return;}
+  if(document.querySelectorAll('#events .event-row').length&&!confirm('载入方案将覆盖当前编辑器中的事件列表，确定吗？'))return;
+  apiFetch('/api/macro/'+encodeURIComponent(v)).then(function(m){
+    clearEventsDom();
+    loadMacro(m);
+    markDirty();
+    toast('已载入方案 '+v.replace(/^USER:/,'★ '),'ok');
+  }).catch(function(e){toast('载入失败: '+e.message,'err');});
+}
+function init(){
+  apiFetch('/api/settings').then(function(d){
+    allMacros=d.macros||[];
+    allPresets=d.custom_macros||[];
+    populateLoadSelect();
+    if(isPresetMode){
+      document.getElementById('page-title').textContent=currentPresetName?('编辑共享方案'):'新建共享方案';
+      document.getElementById('target-pill').textContent=currentPresetName?('★ '+currentPresetName):'新方案';
+      document.getElementById('target-pill').className='pill pur';
+      document.getElementById('btn-save-top').textContent='保存方案';
+      document.getElementById('btn-save-main').textContent='保存方案';
+      document.getElementById('save-hint').textContent='保存后可在主控制台「按键映射」中分配给任意多个按键';
+      document.getElementById('bind-wrap').style.display='none';
+      document.getElementById('btn-save-preset').style.display='none';
+      document.getElementById('preset-name').value=currentPresetName;
+      if(currentPresetName){
+        return apiFetch('/api/custom_macro/'+encodeURIComponent(currentPresetName)).then(function(m){loadMacro(m);});
+      }
+    }else{
+      var list=(d.settings&&d.settings.button_configs)||[];
+      if(isNaN(btnIdx)||btnIdx<0||btnIdx>=list.length){
+        toast('按键编号无效','err');return;
+      }
+      var btn=list[btnIdx];
+      document.getElementById('target-pill').textContent='按键 '+(btnIdx+1)+' · GPIO '+btn.pin+' · '+(btn.macro||'--');
+      if(btn.macro&&btn.macro.indexOf('USER:')===0){
+        var pn=btn.macro.slice(5);
+        document.getElementById('preset-name').value=pn;
+        showBanner('该按键当前绑定了共享方案「'+pn+'」。点击「保存为可复用方案」可同步更新所有使用该方案的按键；点击「保存到当前按键」则仅转为本按键独立的 CUSTOM 宏。');
+        return apiFetch('/api/custom_macro/'+encodeURIComponent(pn)).then(function(m){loadMacro(m);});
+      }else if(btn.macro&&btn.macro!=='CUSTOM'&&btn.macro!=='DISABLED'){
+        showBanner('当前载入的是内置宏「'+btn.macro+'」，直接保存到按键后会转为 CUSTOM；也可以「另存为共享方案」供其他按键复用。');
+      }
+      if(btn.custom_events){
+        loadMacro(btn.custom_events);
+      }else if(btn.macro&&btn.macro!=='DISABLED'){
+        return apiFetch('/api/macro/'+encodeURIComponent(btn.macro)).then(function(m){loadMacro(m);});
+      }
+    }
+  }).then(function(){
+    wireEvents();
+    syncModeCards();
+    updateEmptyHint();
+    updateMeter();
+    clearDirty();
+  }).catch(function(e){toast('加载失败: '+e.message,'err');});
+}
+function wireEvents(){
+  var ev=document.getElementById('events');
+  ev.addEventListener('input',markDirty);
+  ev.addEventListener('change',markDirty);
+  ['auto_interval','long_press','cancel'].forEach(function(id){
+    var el=document.getElementById(id);
+    el.addEventListener('input',function(){syncModeCards();markDirty();});
+    el.addEventListener('change',function(){syncModeCards();markDirty();});
+  });
+}
+function pickMode(m){
+  var ai=document.getElementById('auto_interval'), lp=document.getElementById('long_press'), cn=document.getElementById('cancel');
+  if(m==='once'){ai.value=0;lp.checked=false;cn.checked=true;}
+  else if(m==='toggle'){if(+ai.value<=0)ai.value=150;lp.checked=false;cn.checked=true;}
+  else if(m==='hold'){ai.value=0;lp.checked=true;cn.checked=true;}
+  else if(m==='holdauto'){if(+ai.value<=0)ai.value=100;lp.checked=true;cn.checked=true;}
+  syncModeCards();markDirty();
+}
+function syncModeCards(){
+  var ai=+document.getElementById('auto_interval').value||0;
+  var lp=document.getElementById('long_press').checked;
+  var cur=lp?(ai>0?'holdauto':'hold'):(ai>0?'toggle':'once');
+  ['once','toggle','hold','holdauto'].forEach(function(m){
+    document.getElementById('mode-'+m).classList.toggle('on',m===cur);
+  });
+}
+function clearEventsDom(){document.getElementById('events').innerHTML='';}
+function clearAllEvents(){
+  if(!document.querySelectorAll('#events .event-row').length)return;
+  if(!confirm('确定清空当前所有事件吗？'))return;
+  clearEventsDom();updateEmptyHint();markDirty();
+}
+function updateEmptyHint(){
+  var box=document.getElementById('events');
+  var rows=box.querySelectorAll('.event-row');
+  var emp=box.querySelector('.empty');
+  if(!rows.length&&!emp){
+    var d=document.createElement('div');
+    d.className='empty';
+    d.textContent='暂无事件：点击上方「⏺ 开始录制」直接按键盘录制，或点「+ 添加事件」手动编辑。';
+    box.appendChild(d);
+  }else if(rows.length&&emp){emp.remove();}
+  rows.forEach(function(r,i){
+    var num=r.querySelector('.ev-num');if(num)num.textContent=i+1;
+    var up=r.querySelector('.move-up'), dn=r.querySelector('.move-down');
+    if(up)up.disabled=(i===0);
+    if(dn)dn.disabled=(i===rows.length-1);
+  });
+}
 function loadMacro(m){
-  if(!m) return;
+  if(!m)return;
   document.getElementById('auto_interval').value=m.auto_interval||0;
   document.getElementById('long_press').checked=!!m.long_press;
-  document.getElementById('cancel').checked=!!m.cancel;
-  if(m.custom_events && m.custom_events.length > 0){
-    // 有事件序列，直接加载
-    m.custom_events.forEach(function(e){addEvent(e)});
-  } else if(m.key !== undefined && m.key !== null){
-    // 单键键盘映射 → 生成 press + release 事件
-    addEvent({type:'key', delay:0, action:'press', modifier:m.modifiers||0, keycode:m.key});
-    addEvent({type:'key', delay:30, action:'release', modifier:0, keycode:0});
-  } else if(m.button){
-    // 鼠标按键映射 → 生成 press + release 事件
-    addEvent({type:'mouse', delay:0, action:'press', button:m.button});
-    addEvent({type:'mouse', delay:50, action:'release', button:m.button});
+  document.getElementById('cancel').checked=(m.cancel===undefined)?true:!!m.cancel;
+  if(m.custom_events&&m.custom_events.length>0){
+    m.custom_events.forEach(function(e){addEvent(e);});
+  }else if(m.key!==undefined&&m.key!==null){
+    // 单键键盘映射：按住 30ms 后释放（delay 在发送当前事件后等待）
+    addEvent({type:'key',delay:30,action:'press',modifier:m.modifiers||0,keycode:m.key});
+    addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+  }else if(m.button){
+    addEvent({type:'mouse',delay:50,action:'press',button:m.button});
+    addEvent({type:'mouse',delay:0,action:'release',button:m.button});
   }
+  syncModeCards();updateEmptyHint();updateMeter();
 }
 function addEvent(evt){
-  evt=evt||{type:'key',delay:0,action:'press',modifier:0,keycode:0};
+  evt=evt||{type:'key',delay:30,action:'press',modifier:0,keycode:0x04};
+  var box=document.getElementById('events');
+  var emp=box.querySelector('.empty');if(emp)emp.remove();
   var id='evt_'+(ET++);
   var div=document.createElement('div');
-  div.className='event-row';
-  div.id=id;
-  var html='<button class="evt-move move-up" onclick="moveEvent(this,-1)" title="Up">↑</button>';
-  html+='<button class="evt-move move-down" onclick="moveEvent(this,1)" title="Down">↓</button>';
+  div.className='event-row';div.id=id;div.dataset.type=evt.type||'key';
+  var html='<span class="ev-num"></span>';
   html+='<select class="evt-type" onchange="onTypeChange(\''+id+'\')">';
   ['key','mouse','move','wheel','delay'].forEach(function(t){
-    html+='<option'+(t==evt.type?' selected':'')+'>'+t+'</option>';
+    html+='<option'+(t===evt.type?' selected':'')+'>'+t+'</option>';
   });
   html+='</select>';
-  html+='<input class="evt-delay" type="number" value="'+evt.delay+'" placeholder="ms">';
+  html+='<input class="evt-delay" type="number" min="0" max="60000" value="'+(evt.delay||0)+'" title="执行后等待毫秒数" placeholder="ms">';
   html+='<span class="evt-params" id="params_'+id+'"></span>';
-  html+='<button class="evt-del" onclick="delEvent(\''+id+'\')">×</button>';
+  html+='<span class="row-act">';
+  html+='<button class="icbtn move-up" type="button" onclick="moveEvent(this,-1)" title="上移">↑</button>';
+  html+='<button class="icbtn move-down" type="button" onclick="moveEvent(this,1)" title="下移">↓</button>';
+  html+='<button class="icbtn" type="button" onclick="dupEvent(\''+id+'\')" title="复制一行">⧉</button>';
+  html+='<button class="icbtn del" type="button" onclick="delEvent(\''+id+'\')" title="删除">×</button>';
+  html+='</span>';
   div.innerHTML=html;
-  document.getElementById('events').appendChild(div);
+  box.appendChild(div);
   updateParams(id,evt);
-  updateMoveButtons();
+  updateEmptyHint();
+  updateMeter();
+  return div;
 }
 function updateParams(id,evt){
+  var row=document.getElementById(id);
   var params=document.getElementById('params_'+id);
-  var type=document.getElementById(id).querySelector('.evt-type').value;
+  var type=row.querySelector('.evt-type').value;
+  row.dataset.type=type;
   var html='';
-  if(type=='key'){
+  if(type==='key'){
     html+='<select class="evt-action">';
-    ['press','release'].forEach(function(a){html+='<option'+(a==(evt.action||'press')?' selected':'')+'>'+a+'</option>'});
+    ['press','release'].forEach(function(a){html+='<option'+(a===(evt.action||'press')?' selected':'')+'>'+a+'</option>';});
     html+='</select>';
     html+='<select class="evt-mod-select" onchange="onModSelect(this)">';
-    var mv=evt.modifier||0,mfound=false;
+    var mv=evt.modifier||0, mfound=false;
     MODIFIERS.forEach(function(m){
-      var sel=(m.v==mv?' selected':'');
-      if(sel)mfound=true;
+      var sel=(m.v===mv?' selected':'');if(sel)mfound=true;
       html+='<option value="'+m.v+'"'+sel+'>'+m.l+'</option>';
     });
-    html+='<option value="-1"'+(mfound?'':' selected')+'>0x...</option>';
-    html+='</select>';
-    html+='<input class="evt-mod-hidden" type="text" value="0x'+(mv.toString(16).padStart(2,'0'))+'" placeholder="0x.."'+(mfound?' style="display:none"':'')+'>';
+    html+='<option value="-1"'+(mfound?'':' selected')+'>0x...</option></select>';
+    html+='<input class="evt-mod-hidden" type="text" value="0x'+mv.toString(16).padStart(2,'0')+'" placeholder="0x.."'+(mfound?' style="display:none"':'')+'>';
     html+='<select class="evt-key-select" onchange="onKeySelect(this)">';
-    var kc=evt.keycode||0,kfound=false;
+    var kc=evt.keycode||0, kfound=false;
     KEYCODES.forEach(function(k){
-      var sel=(k.v==kc?' selected':'');
-      if(sel)kfound=true;
-      html+='<option value="'+k.v+'"'+sel+'>'+k.l+'</option>';
+      var sel=(k.v===kc?' selected':'');if(sel)kfound=true;
+      html+='<option value="'+k.v+'"'+sel+'>'+esc(k.l)+'</option>';
     });
-    html+='<option value="-1"'+(kfound?'':' selected')+'>0x...</option>';
-    html+='</select>';
-    html+='<input class="evt-key-hidden" type="text" value="0x'+(kc.toString(16).padStart(2,'0'))+'" placeholder="0x.."'+(kfound?' style="display:none"':'')+'>';
-  }else if(type=='mouse'){
+    html+='<option value="-1"'+(kfound?'':' selected')+'>0x...</option></select>';
+    html+='<input class="evt-key-hidden" type="text" value="0x'+kc.toString(16).padStart(2,'0')+'" placeholder="0x.."'+(kfound?' style="display:none"':'')+'>';
+  }else if(type==='mouse'){
     html+='<select class="evt-action">';
-    ['press','release'].forEach(function(a){html+='<option'+(a==(evt.action||'press')?' selected':'')+'>'+a+'</option>'});
+    ['press','release'].forEach(function(a){html+='<option'+(a===(evt.action||'press')?' selected':'')+'>'+a+'</option>';});
+    html+='</select><select class="evt-button">';
+    ['left','right','middle'].forEach(function(b){html+='<option'+(b===(evt.button||'left')?' selected':'')+'>'+b+'</option>';});
     html+='</select>';
-    html+='<select class="evt-button">';
-    ['left','right','middle'].forEach(function(b){html+='<option'+(b==(evt.button||'left')?' selected':'')+'>'+b+'</option>'});
-    html+='</select>';
-  }else if(type=='move'){
-    html+='<input class="evt-x" type="number" value="'+(evt.x||0)+'" placeholder="x">';
-    html+='<input class="evt-y" type="number" value="'+(evt.y||0)+'" placeholder="y">';
-  }else if(type=='wheel'){
-    html+='<input class="evt-delta" type="number" value="'+(evt.delta||120)+'" placeholder="delta">';
+  }else if(type==='move'){
+    html+='<input class="evt-x" type="number" min="-127" max="127" value="'+(evt.x||0)+'" placeholder="X(-127~127)">';
+    html+='<input class="evt-y" type="number" min="-127" max="127" value="'+(evt.y||0)+'" placeholder="Y(-127~127)">';
+  }else if(type==='wheel'){
+    html+='<input class="evt-delta" type="number" min="-127" max="127" value="'+(evt.delta!==undefined?evt.delta:10)+'" placeholder="滚轮">';
   }
   params.innerHTML=html;
 }
-function onTypeChange(id){
-  updateParams(id,{});
-}
+function onTypeChange(id){updateParams(id,{});markDirty();}
 function onKeySelect(sel){
-  var input=sel.parentNode.querySelector('.evt-key-hidden');
-  if(sel.value=='-1'){
-    input.style.display='';
-  }else{
-    input.style.display='none';
-    input.value='0x'+(+sel.value).toString(16).padStart(2,'0');
-  }
+  var inp=sel.parentNode.querySelector('.evt-key-hidden');
+  if(sel.value==='-1'){inp.style.display='';}
+  else{inp.style.display='none';inp.value='0x'+(+sel.value).toString(16).padStart(2,'0');}
 }
 function onModSelect(sel){
-  var input=sel.parentNode.querySelector('.evt-mod-hidden');
-  if(sel.value=='-1'){
-    input.style.display='';
-  }else{
-    input.style.display='none';
-    input.value='0x'+(+sel.value).toString(16).padStart(2,'0');
-  }
+  var inp=sel.parentNode.querySelector('.evt-mod-hidden');
+  if(sel.value==='-1'){inp.style.display='';}
+  else{inp.style.display='none';inp.value='0x'+(+sel.value).toString(16).padStart(2,'0');}
 }
-function delEvent(id){
-  document.getElementById(id).remove();
-  updateMoveButtons();
+function delEvent(id){document.getElementById(id).remove();updateEmptyHint();markDirty();}
+function dupEvent(id){
+  var rows=document.querySelectorAll('#events .event-row');
+  if(rows.length>=MAX_EVENTS){toast('最多支持 '+MAX_EVENTS+' 条事件','warn');return;}
+  var e=readRow(document.getElementById(id));
+  var newRow=addEvent(e);
+  var cur=document.getElementById(id);
+  cur.parentNode.insertBefore(newRow,cur.nextSibling);
+  updateEmptyHint();markDirty();
 }
-function moveEvent(btn, direction){
-  var row = btn.closest('.event-row');
-  var parent = document.getElementById('events');
-  var rows = Array.from(parent.querySelectorAll('.event-row'));
-  var idx = rows.indexOf(row);
+function moveEvent(btn,dir){
+  var row=btn.closest('.event-row'), parent=document.getElementById('events');
+  var rows=Array.from(parent.querySelectorAll('.event-row')), i=rows.indexOf(row);
+  if(dir===-1&&i>0)parent.insertBefore(row,rows[i-1]);
+  else if(dir===1&&i<rows.length-1)parent.insertBefore(rows[i+1],row);
+  updateEmptyHint();markDirty();
+}
 
-  if(direction === -1 && idx > 0){
-    parent.insertBefore(row, rows[idx-1]);
-  } else if(direction === 1 && idx < rows.length-1){
-    parent.insertBefore(rows[idx+1], row);
+// ==================== 按键录制引擎（纯浏览器端运行） ====================
+function getModMask(e){
+  return (e.ctrlKey?1:0)|(e.shiftKey?2:0)|(e.altKey?4:0)|(e.metaKey?8:0);
+}
+function getRecTimingMode(){
+  var r=document.querySelector('input[name="rec-time"]:checked');
+  return r?r.value:'real';
+}
+function getFixedMs(){
+  var v=parseInt(document.getElementById('rec-fixed-ms').value,10);
+  return isNaN(v)?30:Math.max(10,Math.min(5000,v));
+}
+function setLastEventDelay(ms){
+  var rows=document.querySelectorAll('#events .event-row');
+  if(!rows.length)return;
+  var last=rows[rows.length-1];
+  var d=Math.max(10,Math.min(60000,Math.round(ms)));
+  last.querySelector('.evt-delay').value=d;
+}
+function toggleRecord(){recording?stopRecord():startRecord();}
+function startRecord(){
+  if(document.getElementById('rec-replace').checked)clearEventsDom();
+  if(document.querySelectorAll('#events .event-row').length>=MAX_EVENTS){
+    toast('已达最大事件数上限 ('+MAX_EVENTS+')，请先清理部分事件','warn');return;
   }
-  updateMoveButtons();
+  recording=true;recLastTime=0;recPendingMod=0;recModStart=0;recModUsed=false;
+  document.getElementById('rec-card').classList.add('recording');
+  var btn=document.getElementById('rec-btn');
+  btn.textContent='⏹ 停止录制';
+  btn.blur();
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  document.getElementById('live-key').textContent='🔴 录制中… 请直接按键盘按键（点击「停止录制」结束）';
+  window.addEventListener('keydown',onRecKeyDown,true);
+  window.addEventListener('keyup',onRecKeyUp,true);
 }
-function updateMoveButtons(){
-  var rows = document.querySelectorAll('#events .event-row');
-  rows.forEach(function(row, i){
-    var upBtn = row.querySelector('.move-up');
-    var downBtn = row.querySelector('.move-down');
-    if(upBtn) upBtn.disabled = (i === 0);
-    if(downBtn) downBtn.disabled = (i === rows.length - 1);
-  });
+function stopRecord(){
+  if(!recording)return;
+  recording=false;
+  window.removeEventListener('keydown',onRecKeyDown,true);
+  window.removeEventListener('keyup',onRecKeyUp,true);
+  document.getElementById('rec-card').classList.remove('recording');
+  document.getElementById('rec-btn').textContent='⏺ 开始录制';
+  updateEmptyHint();updateMeter();
 }
-function saveMacro(){
-  if(saving)return;
-  var events=[];
-  document.querySelectorAll('.event-row').forEach(function(row){
-    var type=row.querySelector('.evt-type').value;
-    var delay=+row.querySelector('.evt-delay').value||0;
-    var e={type:type,delay:delay};
-    if(type=='key'){
-      e.action=row.querySelector('.evt-action').value;
-      var modSel=row.querySelector('.evt-mod-select');
-      if(modSel.value=='-1'){
-        e.modifier=parseInt(row.querySelector('.evt-mod-hidden').value,16)||0;
-      }else{
-        e.modifier=+modSel.value;
-      }
-      var keySel=row.querySelector('.evt-key-select');
-      if(keySel.value=='-1'){
-        e.keycode=parseInt(row.querySelector('.evt-key-hidden').value,16)||0;
-      }else{
-        e.keycode=+keySel.value;
-      }
-    }else if(type=='mouse'){
-      e.action=row.querySelector('.evt-action').value;
-      e.button=row.querySelector('.evt-button').value;
-    }else if(type=='move'){
-      e.x=+row.querySelector('.evt-x').value||0;
-      e.y=+row.querySelector('.evt-y').value||0;
-    }else if(type=='wheel'){
-      e.delta=+row.querySelector('.evt-delta').value||0;
+function checkRecLimit(){
+  var cnt=document.querySelectorAll('#events .event-row').length;
+  var bytes=estimatePayloadBytes();
+  if(cnt>=MAX_EVENTS||bytes>=MAX_JSON_BYTES){
+    stopRecord();
+    toast('已达安全容量上限，已自动停止录制','warn');
+    return true;
+  }
+  return false;
+}
+function onRecKeyDown(e){
+  if(!recording)return;
+  e.preventDefault();e.stopPropagation();
+  if(e.repeat)return;
+  var now=performance.now();
+  if(MOD_CODES[e.code]){
+    var bit=MOD_CODES[e.code];
+    if(recPendingMod===0){recModStart=now;recModUsed=false;}
+    recPendingMod|=bit;
+    document.getElementById('live-key').textContent='🔴 按住修饰键: '+e.code;
+    return;
+  }
+  var hid=CODE_TO_HID[e.code];
+  if(!hid){
+    document.getElementById('live-key').textContent='⚠ 未映射按键: '+e.code+'（可录完后手动输入 0x..）';
+    return;
+  }
+  if(checkRecLimit())return;
+  var fixed=(getRecTimingMode()==='fixed');
+  if(recLastTime>0){
+    setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+  }
+  var mod=getModMask(e);
+  if(mod)recModUsed=true;
+  addEvent({type:'key',delay:fixed?getFixedMs():30,action:'press',modifier:mod,keycode:hid});
+  recLastTime=now;
+  document.getElementById('live-key').textContent='🔴 已录制按下: '+(mod?('Mod 0x'+mod.toString(16)+' + '):'')+e.code;
+  markDirty();
+  checkRecLimit();
+}
+function onRecKeyUp(e){
+  if(!recording)return;
+  e.preventDefault();e.stopPropagation();
+  var now=performance.now();
+  var fixed=(getRecTimingMode()==='fixed');
+  if(MOD_CODES[e.code]){
+    var bit=MOD_CODES[e.code];
+    var heldMod=recPendingMod;
+    recPendingMod&=~bit;
+    // 若单独按了修饰键且期间没有按普通键，则录成纯修饰键事件
+    if(recPendingMod===0&&!recModUsed&&heldMod){
+      if(checkRecLimit())return;
+      if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(recModStart-recLastTime));
+      var holdMs=fixed?getFixedMs():Math.max(10,Math.round(now-recModStart));
+      addEvent({type:'key',delay:holdMs,action:'press',modifier:heldMod,keycode:0});
+      addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+      recLastTime=now;
+      document.getElementById('live-key').textContent='🔴 已录制修饰键: Mod 0x'+heldMod.toString(16);
+      markDirty();
+      checkRecLimit();
     }
-    events.push(e);
+    return;
+  }
+  if(!CODE_TO_HID[e.code])return;
+  if(checkRecLimit())return;
+  if(recLastTime>0){
+    setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+  }
+  addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+  recLastTime=now;
+  document.getElementById('live-key').textContent='🔴 已录制松开: '+e.code;
+  markDirty();
+  checkRecLimit();
+}
+
+// ==================== 读取、校验与保存 ====================
+function parseHexByte(str){
+  var s=String(str||'').trim();
+  if(!/^(0x)?[0-9a-fA-F]{1,2}$/.test(s))return null;
+  return parseInt(s,16);
+}
+function readRow(row,errs){
+  var type=row.querySelector('.evt-type').value;
+  var delayInp=row.querySelector('.evt-delay');
+  var delay=parseInt(delayInp.value,10);
+  var dOk=!isNaN(delay)&&delay>=0&&delay<=60000;
+  delayInp.classList.toggle('bad',!dOk);
+  if(!dOk&&errs)errs.push('延迟需在 0-60000 ms 之间');
+  var e={type:type,delay:dOk?delay:0};
+  if(type==='key'){
+    e.action=row.querySelector('.evt-action').value;
+    var modSel=row.querySelector('.evt-mod-select'), modInp=row.querySelector('.evt-mod-hidden');
+    if(modSel.value==='-1'){
+      var mv=parseHexByte(modInp.value);
+      modInp.classList.toggle('bad',mv===null);
+      if(mv===null&&errs)errs.push('自定义 Modifier 需为十六进制字节(如 0x01)');
+      e.modifier=mv||0;
+    }else{e.modifier=+modSel.value;}
+    var keySel=row.querySelector('.evt-key-select'), keyInp=row.querySelector('.evt-key-hidden');
+    if(keySel.value==='-1'){
+      var kv=parseHexByte(keyInp.value);
+      keyInp.classList.toggle('bad',kv===null);
+      if(kv===null&&errs)errs.push('自定义 Keycode 需为十六进制字节(如 0x04)');
+      e.keycode=kv||0;
+    }else{e.keycode=+keySel.value;}
+  }else if(type==='mouse'){
+    e.action=row.querySelector('.evt-action').value;
+    e.button=row.querySelector('.evt-button').value;
+  }else if(type==='move'){
+    var xi=row.querySelector('.evt-x'), yi=row.querySelector('.evt-y');
+    var xv=parseInt(xi.value,10), yv=parseInt(yi.value,10);
+    var xok=!isNaN(xv)&&xv>=-127&&xv<=127, yok=!isNaN(yv)&&yv>=-127&&yv<=127;
+    xi.classList.toggle('bad',!xok);yi.classList.toggle('bad',!yok);
+    if((!xok||!yok)&&errs)errs.push('鼠标移动 X/Y 需在 -127 到 127 之间');
+    e.x=xok?xv:0;e.y=yok?yv:0;
+  }else if(type==='wheel'){
+    var wi=row.querySelector('.evt-delta'), wv=parseInt(wi.value,10);
+    var wok=!isNaN(wv)&&wv>=-127&&wv<=127;
+    wi.classList.toggle('bad',!wok);
+    if(!wok&&errs)errs.push('滚轮 Delta 需在 -127 到 127 之间');
+    e.delta=wok?wv:0;
+  }
+  return e;
+}
+function collectMacro(validate){
+  var errs=[], events=[];
+  document.querySelectorAll('#events .event-row').forEach(function(r){
+    events.push(readRow(r,validate?errs:null));
   });
-  var customData={
+  var aiInp=document.getElementById('auto_interval');
+  var ai=parseInt(aiInp.value,10);
+  var aiOk=!isNaN(ai)&&ai>=0&&ai<=60000;
+  if(validate){
+    aiInp.classList.toggle('bad',!aiOk);
+    if(!aiOk)errs.push('循环间隔需在 0-60000 ms 之间');
+    if(events.length>MAX_EVENTS)errs.push('事件数量不能超过 '+MAX_EVENTS+' 条');
+  }
+  var data={
     custom_events:events,
-    auto_interval:+document.getElementById('auto_interval').value||0,
+    auto_interval:aiOk?ai:0,
     long_press:document.getElementById('long_press').checked?1:0,
     cancel:document.getElementById('cancel').checked?1:0
   };
-  saving=true;saveBtn.disabled=true;saveBtn.textContent='Saving...';
-  apiFetch('/api/settings').then(function(d){
-    var s=d.settings;
-    s.button_configs[idx].macro='CUSTOM';
-    s.button_configs[idx].custom_events=customData;
-    return apiFetch('/api/settings',{method:'POST',body:JSON.stringify(s)});
+  if(validate&&JSON.stringify(data).length>MAX_JSON_BYTES){
+    errs.push('宏数据体积超过 '+MAX_JSON_BYTES+' 字节上限，请精简事件');
+  }
+  return {data:data,errs:errs};
+}
+function estimatePayloadBytes(){
+  return JSON.stringify(collectMacro(false).data).length;
+}
+function updateMeter(){
+  var cnt=document.querySelectorAll('#events .event-row').length;
+  var bytes=estimatePayloadBytes();
+  document.getElementById('meter-txt').textContent=cnt+' / '+MAX_EVENTS+' 条 · '+bytes+' B';
+  var pct=Math.min(100,Math.max(cnt/MAX_EVENTS,bytes/MAX_JSON_BYTES)*100);
+  var bar=document.getElementById('meter-bar');
+  bar.style.width=pct+'%';
+  bar.className=pct>=90?'err':pct>=70?'warn':'';
+}
+function setSaving(b){
+  saving=b;
+  ['btn-save-top','btn-save-main','btn-save-preset'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.disabled=b;
+  });
+}
+function primarySave(){
+  if(isPresetMode)saveAsPreset();
+  else saveToButton();
+}
+function saveToButton(){
+  if(saving)return;
+  if(recording)stopRecord();
+  var res=collectMacro(true);
+  if(res.errs.length){toast(res.errs[0],'err');return;}
+  setSaving(true);
+  apiFetch('/api/button/'+btnIdx,{
+    method:'POST',
+    body:JSON.stringify({macro:'CUSTOM',custom_events:res.data})
   }).then(function(d){
-    if(!d||d.ok===false)throw new Error('Save rejected by device');
-    msg('Saved OK','ok');dirty=false;
-  }).catch(function(e){msg('Error: '+e.message,'err');})
-  .then(function(){saving=false;saveBtn.disabled=false;saveBtn.textContent='Save';});
+    if(!d||d.status!=='ok')throw new Error('设备拒绝保存');
+    clearDirty();
+    toast('已保存到按键 '+(btnIdx+1)+'（重启生效）','ok');
+  }).catch(function(e){toast('保存失败: '+e.message,'err');})
+  .then(function(){setSaving(false);});
 }
-function msg(t,c){
-  var e=document.getElementById('msg');e.className=c;e.textContent=t;
-  if(msgTimer){clearTimeout(msgTimer);msgTimer=null;}
-  if(c==='ok'){msgTimer=setTimeout(function(){e.className='';e.textContent='';},3000);}
+function saveAsPreset(){
+  if(saving)return;
+  if(recording)stopRecord();
+  var nameInp=document.getElementById('preset-name');
+  var name=nameInp.value.trim();
+  if(!/^[A-Za-z0-9_-]{1,24}$/.test(name)){
+    nameInp.classList.add('bad');
+    toast('方案名需为 1-24 位字母、数字、下划线或短横线','err');
+    nameInp.focus();
+    return;
+  }
+  nameInp.classList.remove('bad');
+  var res=collectMacro(true);
+  if(res.errs.length){toast(res.errs[0],'err');return;}
+  var payload=Object.assign({},res.data);
+  var bindNow=!isPresetMode&&document.getElementById('bind-after-save').checked;
+  if(bindNow)payload.bind_button=btnIdx;
+  setSaving(true);
+  apiFetch('/api/custom_macro/'+encodeURIComponent(name),{
+    method:'POST',
+    body:JSON.stringify(payload)
+  }).then(function(d){
+    if(!d||d.status!=='ok')throw new Error('设备拒绝保存');
+    if(allPresets.indexOf(name)<0){allPresets.push(name);allPresets.sort();populateLoadSelect();}
+    clearDirty();
+    if(isPresetMode){
+      currentPresetName=name;
+      document.getElementById('page-title').textContent='编辑共享方案';
+      document.getElementById('target-pill').textContent='★ '+name;
+      toast('共享方案「'+name+'」已保存','ok');
+    }else if(bindNow){
+      showBanner('已保存共享方案「'+name+'」并绑定到按键 '+(btnIdx+1)+'，其他按键也可在控制台直接选用！');
+      toast('方案「'+name+'」已保存并绑定到按键 '+(btnIdx+1),'ok');
+    }else{
+      toast('方案「'+name+'」已保存到方案库','ok');
+    }
+  }).catch(function(e){toast('保存方案失败: '+e.message,'err');})
+  .then(function(){setSaving(false);});
 }
-window.onbeforeunload=function(){if(dirty)return 'Unsaved changes';};
+window.onbeforeunload=function(){if(dirty)return '有未保存的修改';};
+init();
 </script>
 </body>
 </html>

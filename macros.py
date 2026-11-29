@@ -199,35 +199,64 @@ def get_macro_names():
     return ["DISABLED", "CUSTOM"] + names
 
 
+def _clamp_int(val, lo, hi, default=0):
+    try:
+        v = int(val)
+    except Exception:
+        return default
+    if v < lo:
+        return lo
+    if v > hi:
+        return hi
+    return v
+
+
 def parse_custom_macro(data):
-    if data is None:
+    if not isinstance(data, dict):
         return None
     events = []
     for e in data.get("custom_events", []):
+        if not isinstance(e, dict):
+            continue
         t = e.get("type", "")
-        delay = e.get("delay", 0)
+        delay = _clamp_int(e.get("delay", 0), 0, 60000, 0)
         if t == "key":
-            events.append(KeyEvent(delay=delay, action=e.get("action", "press"),
-                                   modifier=e.get("modifier", 0), keycode=e.get("keycode", 0)))
+            action = "release" if e.get("action") == "release" else "press"
+            events.append(KeyEvent(
+                delay=delay,
+                action=action,
+                modifier=_clamp_int(e.get("modifier", 0), 0, 0xFF, 0),
+                keycode=_clamp_int(e.get("keycode", 0), 0, 0xFF, 0)
+            ))
         elif t == "mouse":
-            events.append(MouseEvent(delay=delay, action=e.get("action", "press"),
-                                     button=e.get("button", "left")))
+            action = "release" if e.get("action") == "release" else "press"
+            btn = e.get("button", "left")
+            if btn not in ("left", "right", "middle"):
+                btn = "left"
+            events.append(MouseEvent(delay=delay, action=action, button=btn))
         elif t == "move":
-            events.append(MouseMoveEvent(delay=delay, action="move",
-                                         x=e.get("x", 0), y=e.get("y", 0)))
+            events.append(MouseMoveEvent(
+                delay=delay,
+                action="move",
+                x=_clamp_int(e.get("x", 0), -127, 127, 0),
+                y=_clamp_int(e.get("y", 0), -127, 127, 0)
+            ))
         elif t == "wheel":
-            events.append(WheelEvent(delay=delay, action="scroll",
-                                     delta=e.get("delta", 0)))
+            events.append(WheelEvent(
+                delay=delay,
+                action="scroll",
+                delta=_clamp_int(e.get("delta", 0), -127, 127, 0)
+            ))
         elif t == "delay":
             events.append(DelayEvent(delay=delay, action="delay"))
     return KeyMacro(
         events=events,
-        auto_interval=data.get("auto_interval", 0),
-        long_press=data.get("long_press", 0),
+        auto_interval=_clamp_int(data.get("auto_interval", 0), 0, 60000, 0),
+        long_press=1 if data.get("long_press") else 0,
         key=None,
         modifiers=0,
         button=None,
-        cancel=data.get("cancel", 1)
+        cancel=1 if data.get("cancel", 1) else 0
     )
 
 

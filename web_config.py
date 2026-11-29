@@ -6,7 +6,11 @@ import time
 import os
 import gc
 from macros import get_macro_names, get_macro_registry, custom_macro_to_dict
-from settings import load_settings, save_settings
+from settings import (
+    load_settings, save_settings, save_button_config,
+    list_custom_macros, load_custom_macro, save_custom_macro, delete_custom_macro,
+    USER_MACRO_PREFIX
+)
 
 SERVER_RUNNING = True
 PENDING_REBOOT = False
@@ -23,7 +27,7 @@ IDLE_DEADLINE_MS = 3000
 # 单次发送超时：必须短，否则慢客户端会占住主循环，按键扫描随之卡住
 SEND_TIMEOUT_MS = 2500
 # 发送 HTML 文件的总预算（文件较大，且 ESP32 上射频偶发抖动需要留重试时间）
-FILE_SEND_TIMEOUT_MS = 12000
+FILE_SEND_TIMEOUT_MS = 15000
 # 同时保持的连接数：浏览器预连接很常见，上限防止内存耗尽
 MAX_CLIENTS = 3
 # 主循环轮询间隔：决定配置模式下退出组合键的响应灵敏度
@@ -79,13 +83,15 @@ def _close(conn):
         pass
 
 
-async def _send_response(conn, status, content_type, body, status_text="OK"):
+async def _send_response(conn, status, content_type, body, status_text="OK", extra_headers=""):
     """发送完整响应（含 Content-Length），body 为 bytes 或 None。"""
     deadline = time.ticks_add(time.ticks_ms(), SEND_TIMEOUT_MS)
     length = len(body) if body else 0
     head = "HTTP/1.1 %d %s\r\n" % (status, status_text)
     head += "Content-Type: %s\r\n" % content_type
     head += "Content-Length: %d\r\n" % length
+    if extra_headers:
+        head += extra_headers
     head += "Connection: close\r\n\r\n"
     if not await _send_all(conn, head.encode("utf-8"), deadline):
         return False
@@ -99,14 +105,13 @@ async def _send_json(conn, data):
         body = ujson.dumps(data).encode("utf-8")
     except Exception as e:
         await _send_error(conn, 500, "JSON encode failed: " + str(e))
-        _close(conn)
         return
-    await _send_response(conn, 200, "application/json", body)
-    _close(conn)
+    await _send_response(conn, 200, "application/json", body, extra_headers="Cache-Control: no-store\r\n")
 
 
 async def _send_error(conn, code, msg):
     status_text = {400: "Bad Request", 404: "Not Found",
+                   405: "Method Not Allowed",
                    413: "Payload Too Large", 500: "Internal Server Error",
                    503: "Service Unavailable"}.get(code, "Error")
     try:
@@ -124,35 +129,32 @@ async def _send_file(conn, filename, content_type="text/html; charset=utf-8"):
         # 文件没上传到设备根目录时会走到这里
         print("file missing: %s (%s)" % (filename, e))
         await _send_error(conn, 404, "File not found: " + filename)
-        _close(conn)
         return
     print("sending %s (%d bytes)" % (filename, size))
     deadline = time.ticks_add(time.ticks_ms(), FILE_SEND_TIMEOUT_MS)
     head = "HTTP/1.1 200 OK\r\n"
     head += "Content-Type: %s\r\n" % content_type
     head += "Content-Length: %d\r\n" % size
+    head += "Cache-Control: no-cache\r\n"
     head += "Connection: close\r\n\r\n"
     sent = 0
-    try:
-        if not await _send_all(conn, head.encode("utf-8"), deadline):
-            print("header send failed for %s" % filename)
-            return
-        with open(filename, "rb") as f:
-            while True:
-                chunk = f.read(512)
-                if not chunk:
-                    break
-                if not await _send_all(conn, chunk, deadline):
-                    print("body send failed at %d/%d for %s" % (sent, size, filename))
-                    return
-                sent += len(chunk)
-        # 发送字节数与声明的 Content-Length 不一致会让浏览器一直等或判定连接异常
-        if sent != size:
-            print("WARN %s: sent %d but Content-Length %d" % (filename, sent, size))
-        else:
-            print("sent OK: %s" % filename)
-    finally:
-        _close(conn)
+    if not await _send_all(conn, head.encode("utf-8"), deadline):
+        print("header send failed for %s" % filename)
+        return
+    with open(filename, "rb") as f:
+        while True:
+            chunk = f.read(512)
+            if not chunk:
+                break
+            if not await _send_all(conn, chunk, deadline):
+                print("body send failed at %d/%d for %s" % (sent, size, filename))
+                return
+            sent += len(chunk)
+    # 发送字节数与声明的 Content-Length 不一致会让浏览器一直等或判定连接异常
+    if sent != size:
+        print("WARN %s: sent %d but Content-Length %d" % (filename, sent, size))
+    else:
+        print("sent OK: %s" % filename)
 
 
 def _get_ip():
@@ -205,27 +207,127 @@ async def _handle_api_settings(conn, method, body):
     if method == "GET":
         settings = load_settings()
         macro_names = get_macro_names()
+        custom_macros = list_custom_macros()
         ip = _get_ip()
-        await _send_json(conn, {"settings": settings, "macros": macro_names, "ip": ip})
+        await _send_json(conn, {
+            "settings": settings,
+            "macros": macro_names,
+            "custom_macros": custom_macros,
+            "ip": ip
+        })
     elif method == "POST":
         try:
             data = ujson.loads(body)
         except Exception as e:
             await _send_error(conn, 400, "Invalid JSON: " + str(e))
-            _close(conn)
             return
         try:
             save_settings(data)
         except MemoryError:
             gc.collect()
             await _send_error(conn, 503, "Out of memory, please retry")
-            _close(conn)
             return
         except Exception as e:
             await _send_error(conn, 400, "Save failed: " + str(e))
-            _close(conn)
             return
         await _send_json(conn, {"status": "ok"})
+    else:
+        await _send_error(conn, 405, "Method not allowed")
+
+
+async def _handle_api_button(conn, method, idx_str, body):
+    """单键配置保存接口：POST /api/button/<index>，大幅降低请求体与堆峰值。"""
+    if method != "POST":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    try:
+        idx = int(idx_str)
+    except ValueError:
+        await _send_error(conn, 400, "Invalid button index")
+        return
+    try:
+        data = ujson.loads(body)
+    except Exception as e:
+        await _send_error(conn, 400, "Invalid JSON: " + str(e))
+        return
+    if not isinstance(data, dict):
+        await _send_error(conn, 400, "Payload must be an object")
+        return
+    macro_name = data.get("macro", "CUSTOM")
+    custom_events = data.get("custom_events")
+    try:
+        save_button_config(idx, macro_name, custom_events)
+    except MemoryError:
+        gc.collect()
+        await _send_error(conn, 503, "Out of memory, please retry")
+        return
+    except Exception as e:
+        await _send_error(conn, 400, "Save button failed: " + str(e))
+        return
+    await _send_json(conn, {"status": "ok"})
+
+
+async def _handle_api_custom_macros(conn, method):
+    """GET /api/custom_macros：逐个读取摘要，避免全量载入撑爆堆内存。"""
+    if method != "GET":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    names = list_custom_macros()
+    presets = []
+    for name in names:
+        d = load_custom_macro(name)
+        if d is not None:
+            presets.append({
+                "name": name,
+                "count": len(d.get("custom_events", [])),
+                "auto_interval": d.get("auto_interval", 0),
+                "long_press": d.get("long_press", 0),
+                "cancel": d.get("cancel", 1)
+            })
+        del d
+    gc.collect()
+    await _send_json(conn, {"presets": presets})
+
+
+async def _handle_api_custom_macro_item(conn, method, name, body):
+    """GET/POST/DELETE /api/custom_macro/<name>：独立管理可复用的自定义宏方案。"""
+    if method == "GET":
+        data = load_custom_macro(name)
+        if data is None:
+            await _send_error(conn, 404, "Preset not found")
+            return
+        await _send_json(conn, data)
+    elif method == "POST":
+        try:
+            data = ujson.loads(body)
+        except Exception as e:
+            await _send_error(conn, 400, "Invalid JSON: " + str(e))
+            return
+        if not isinstance(data, dict):
+            await _send_error(conn, 400, "Payload must be an object")
+            return
+        try:
+            save_custom_macro(name, data)
+            bind_btn = data.get("bind_button")
+            if bind_btn is not None:
+                save_button_config(int(bind_btn), USER_MACRO_PREFIX + name, None)
+        except MemoryError:
+            gc.collect()
+            await _send_error(conn, 503, "Out of memory, please retry")
+            return
+        except Exception as e:
+            await _send_error(conn, 400, "Save preset failed: " + str(e))
+            return
+        await _send_json(conn, {"status": "ok", "name": name})
+    elif method == "DELETE":
+        try:
+            affected = delete_custom_macro(name)
+        except Exception as e:
+            await _send_error(conn, 404, str(e))
+            return
+        await _send_json(conn, {"status": "ok", "affected": affected})
+    else:
+        await _send_error(conn, 405, "Method not allowed")
 
 
 async def _handle_api_reboot(conn):
@@ -235,16 +337,22 @@ async def _handle_api_reboot(conn):
 
 
 async def _handle_api_macros(conn):
-    await _send_json(conn, {"macros": get_macro_names()})
+    await _send_json(conn, {"macros": get_macro_names(), "custom_macros": list_custom_macros()})
 
 
 async def _handle_api_macro(conn, name):
+    if name.startswith(USER_MACRO_PREFIX):
+        data = load_custom_macro(name[len(USER_MACRO_PREFIX):])
+        if data is not None:
+            await _send_json(conn, data)
+        else:
+            await _send_error(conn, 404, "Preset not found")
+        return
     registry = get_macro_registry()
     if name in registry:
         await _send_json(conn, custom_macro_to_dict(registry[name]))
     else:
         await _send_error(conn, 404, "Macro not found")
-        _close(conn)
 
 
 async def _handle_request(conn, method, path, body):
@@ -256,10 +364,16 @@ async def _handle_request(conn, method, path, body):
             await _send_file(conn, "macro_editor.html")
         elif path == "/api/settings":
             await _handle_api_settings(conn, method, body)
+        elif path.startswith("/api/button/"):
+            await _handle_api_button(conn, method, path[len("/api/button/"):], body)
+        elif path == "/api/custom_macros":
+            await _handle_api_custom_macros(conn, method)
+        elif path.startswith("/api/custom_macro/"):
+            await _handle_api_custom_macro_item(conn, method, path[len("/api/custom_macro/"):], body)
         elif path == "/api/macros":
             await _handle_api_macros(conn)
         elif path.startswith("/api/macro/") and method == "GET":
-            await _handle_api_macro(conn, path.split("/api/macro/")[1])
+            await _handle_api_macro(conn, path[len("/api/macro/"):])
         elif path == "/api/reboot" and method == "POST":
             await _handle_api_reboot(conn)
         else:

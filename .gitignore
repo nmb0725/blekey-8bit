@@ -3,6 +3,7 @@ settings.json
 settings.json.bak
 settings.json.tmp
 ble_hid_key.py
+user_macros/
 .trae/
 test.py
 bletest.py
