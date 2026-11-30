@@ -5,22 +5,27 @@ MouseEvent = namedtuple("MouseEvent", ["delay", "action", "button"])
 MouseMoveEvent = namedtuple("MouseMoveEvent", ["delay", "action", "x", "y"])
 WheelEvent = namedtuple("WheelEvent", ["delay", "action", "delta"])
 DelayEvent = namedtuple("DelayEvent", ["delay", "action"])
-KeyMacro = namedtuple("KeyMacro", ["events", "auto_interval", "long_press", "key", "modifiers", "button", "cancel"])
+KeyMacro = namedtuple("KeyMacro", ["events", "auto_interval", "long_press", "key", "modifiers", "button", "cancel", "jitter"])
+
+
+def _mk_macro(events, auto_interval=0, long_press=0, key=None, modifiers=0, button=None, cancel=1, jitter=0):
+    return KeyMacro(events=events, auto_interval=auto_interval, long_press=long_press,
+                    key=key, modifiers=modifiers, button=button, cancel=cancel, jitter=jitter)
 
 
 def _build_macro_registry():
-    LEFT_CLICK_SPAM = KeyMacro(events=[
+    LEFT_CLICK_SPAM = _mk_macro(events=[
         MouseEvent(delay=0, action="press", button="left"),
         MouseEvent(delay=50, action="release", button="left")
     ], auto_interval=50, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    MOUSE_WIGGLE = KeyMacro(events=[
+    MOUSE_WIGGLE = _mk_macro(events=[
         MouseMoveEvent(delay=0, action="move", x=50, y=0),
         DelayEvent(delay=200, action="delay"),
         MouseMoveEvent(delay=0, action="move", x=-50, y=0)
     ], auto_interval=200, long_press=1, key=None, modifiers=0x00, button=None, cancel=0)
 
-    SCREENSHOT_COMBO = KeyMacro(events=[
+    SCREENSHOT_COMBO = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x01, keycode=0x00),
         KeyEvent(delay=10, action="press", modifier=0x05, keycode=0x00),
         KeyEvent(delay=10, action="press", modifier=0x05, keycode=0x04),
@@ -29,27 +34,27 @@ def _build_macro_registry():
         KeyEvent(delay=10, action="release", modifier=0x00, keycode=0x00)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    F11_AUTO = KeyMacro(
+    F11_AUTO = _mk_macro(
         events=[KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x44),
                 KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x44)],
         auto_interval=50, long_press=1, key=None, modifiers=0, button=None, cancel=1
     )
-    F12_AUTO = KeyMacro(
+    F12_AUTO = _mk_macro(
         events=[KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x45),
                 KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x45)],
         auto_interval=50, long_press=1, key=None, modifiers=0, button=None, cancel=1
     )
-    R_AUTO = KeyMacro(
+    R_AUTO = _mk_macro(
         events=[KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x15),
                 KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x15)],
         auto_interval=150, long_press=0, key=None, modifiers=0, button=None, cancel=1
     )
-    T_AUTO = KeyMacro(
+    T_AUTO = _mk_macro(
         events=[KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x17),
                 KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x17)],
         auto_interval=300, long_press=0, key=None, modifiers=0, button=None, cancel=1
     )
-    LONG_SHIFT_T = KeyMacro(
+    LONG_SHIFT_T = _mk_macro(
         events=[
             KeyEvent(delay=0, action="press", modifier=0x02, keycode=0x00),
             KeyEvent(delay=30, action="release", modifier=0x02, keycode=0x00),
@@ -60,89 +65,89 @@ def _build_macro_registry():
         auto_interval=150, long_press=1, key=None, modifiers=0, button=None, cancel=0
     )
 
-    UP = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x52, modifiers=0, button=None, cancel=1)
-    DOWN = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x51, modifiers=0, button=None, cancel=1)
-    LEFT = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x50, modifiers=0, button=None, cancel=1)
-    RIGHT = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x4F, modifiers=0, button=None, cancel=1)
-    KEY_6 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x23, modifiers=0, button=None, cancel=1)
+    UP = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x52, modifiers=0, button=None, cancel=1)
+    DOWN = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x51, modifiers=0, button=None, cancel=1)
+    LEFT = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x50, modifiers=0, button=None, cancel=1)
+    RIGHT = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x4F, modifiers=0, button=None, cancel=1)
+    KEY_6 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x23, modifiers=0, button=None, cancel=1)
 
-    CTRL_1 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x1E, modifiers=0x01, button=None, cancel=1)
-    CTRL_2 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x1F, modifiers=0x01, button=None, cancel=1)
-    CTRL_3 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x20, modifiers=0x01, button=None, cancel=1)
-    CTRL_4 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x21, modifiers=0x01, button=None, cancel=1)
+    CTRL_1 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x1E, modifiers=0x01, button=None, cancel=1)
+    CTRL_2 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x1F, modifiers=0x01, button=None, cancel=1)
+    CTRL_3 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x20, modifiers=0x01, button=None, cancel=1)
+    CTRL_4 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x21, modifiers=0x01, button=None, cancel=1)
 
-    CTRL = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x00, modifiers=0x01, button=None, cancel=1)
-    F11 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x44, modifiers=0x00, button=None, cancel=1)
-    F12 = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x45, modifiers=0x00, button=None, cancel=1)
-    TAB = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x2B, modifiers=0x00, button=None, cancel=1)
-    CAPS = KeyMacro(events=[], auto_interval=0, long_press=0, key=0x39, modifiers=0x00, button=None, cancel=1)
+    CTRL = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x00, modifiers=0x01, button=None, cancel=1)
+    F11 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x44, modifiers=0x00, button=None, cancel=1)
+    F12 = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x45, modifiers=0x00, button=None, cancel=1)
+    TAB = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x2B, modifiers=0x00, button=None, cancel=1)
+    CAPS = _mk_macro(events=[], auto_interval=0, long_press=0, key=0x39, modifiers=0x00, button=None, cancel=1)
 
-    LONG_PRESS_R = KeyMacro(events=[
+    LONG_PRESS_R = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x15),
         DelayEvent(delay=1000, action="delay"),
         KeyEvent(delay=0, action="release", modifier=0x00, keycode=0x15)
     ], auto_interval=0, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    R_LONG = KeyMacro(events=[
+    R_LONG = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x15),
         KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x15)
     ], auto_interval=150, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    T_LONG = KeyMacro(events=[
+    T_LONG = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x17),
         KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x17)
     ], auto_interval=300, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    AUTO_2 = KeyMacro(events=[
+    AUTO_2 = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x1F),
         KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x1F)
     ], auto_interval=50, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    AUTO_4 = KeyMacro(events=[
+    AUTO_4 = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x21),
         KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x21)
     ], auto_interval=50, long_press=1, key=None, modifiers=0x00, button=None, cancel=1)
 
-    AUTO_CAPS_E = KeyMacro(events=[
+    AUTO_CAPS_E = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x39),
         KeyEvent(delay=30, action="press", modifier=0x00, keycode=0x08),
         KeyEvent(delay=30, action="release", modifier=0x00, keycode=0x08),
         KeyEvent(delay=0, action="release", modifier=0x00, keycode=0x39),
     ], auto_interval=50, long_press=1, key=None, modifiers=0x00, button=None, cancel=0)
 
-    CTRL_SHIFT_T = KeyMacro(events=[
+    CTRL_SHIFT_T = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x03, keycode=0x17),
         DelayEvent(delay=0, action="delay"),
         KeyEvent(delay=0, action="release", modifier=0x03, keycode=0x17)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    ALT_R = KeyMacro(events=[
+    ALT_R = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x04, keycode=0x15),
         DelayEvent(delay=0, action="delay"),
         KeyEvent(delay=0, action="release", modifier=0x04, keycode=0x15)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    LEFT_CLICK = KeyMacro(events=[
+    LEFT_CLICK = _mk_macro(events=[
         MouseEvent(delay=0, action="press", button="left"),
         MouseEvent(delay=50, action="release", button="left")
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    MIDDLE_CLICK = KeyMacro(events=[], auto_interval=0, long_press=0, key=None, modifiers=0x00, button="middle", cancel=1)
+    MIDDLE_CLICK = _mk_macro(events=[], auto_interval=0, long_press=0, key=None, modifiers=0x00, button="middle", cancel=1)
 
-    WHEEL_UP = KeyMacro(events=[
+    WHEEL_UP = _mk_macro(events=[
         WheelEvent(delay=0, action="scroll", delta=120)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    LEFT_CLICK_AUTO = KeyMacro(events=[
+    LEFT_CLICK_AUTO = _mk_macro(events=[
         MouseEvent(delay=0, action="press", button="left"),
         MouseEvent(delay=50, action="release", button="left")
     ], auto_interval=100, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    MOUSE_MOVE_RIGHT = KeyMacro(events=[
+    MOUSE_MOVE_RIGHT = _mk_macro(events=[
         MouseMoveEvent(delay=0, action="move", x=10, y=0)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
-    W_SWITCH = KeyMacro(
+    W_SWITCH = _mk_macro(
         events=[KeyEvent(delay=0, action="press", modifier=0x00, keycode=0x1A)],
         auto_interval=1000, long_press=0, key=None, modifiers=0x00, button=None, cancel=1
     )
@@ -256,7 +261,8 @@ def parse_custom_macro(data):
         key=None,
         modifiers=0,
         button=None,
-        cancel=1 if data.get("cancel", 1) else 0
+        cancel=1 if data.get("cancel", 1) else 0,
+        jitter=_clamp_int(data.get("jitter_ms", 0), 0, 500, 0)
     )
 
 
@@ -283,7 +289,8 @@ def custom_macro_to_dict(macro):
         "custom_events": event_list,
         "auto_interval": macro.auto_interval,
         "long_press": macro.long_press,
-        "cancel": macro.cancel
+        "cancel": macro.cancel,
+        "jitter_ms": getattr(macro, "jitter", 0)
     }
     # 新增：输出单键映射字段
     if macro.key is not None:

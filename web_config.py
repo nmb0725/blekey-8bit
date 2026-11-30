@@ -7,15 +7,19 @@ import os
 import gc
 from macros import get_macro_names, get_macro_registry, custom_macro_to_dict
 from settings import (
-    load_settings, save_settings, save_button_config,
+    load_settings, save_settings, save_button_config, clear_ble_bonding,
     list_custom_macros, load_custom_macro, save_custom_macro, delete_custom_macro,
-    USER_MACRO_PREFIX
+    list_profiles, load_profile, save_profile, delete_profile, set_active_profile,
+    USER_MACRO_PREFIX, DEFAULT_PROFILE
 )
+from wifi_manager import get_active_network
 
 SERVER_RUNNING = True
 PENDING_REBOOT = False
 # 服务是否成功开始监听：供上层用 LED 区分"服务正常"与"端口没起来"
 SERVER_OK = False
+# 由 main.py 注入已初始化的物理按键 Pin 列表，供 /api/pins 实时测试读取
+BUTTON_PINS = []
 
 # 请求上限：防止坏客户端耗尽堆内存
 MAX_HEADER_BYTES = 1500
@@ -157,15 +161,11 @@ async def _send_file(conn, filename, content_type="text/html; charset=utf-8"):
         print("sent OK: %s" % filename)
 
 
-def _get_ip():
+def _get_net_info():
     try:
-        import network
-        wlan = network.WLAN(network.STA_IF)
-        if wlan.isconnected():
-            return wlan.ifconfig()[0]
-    except:
-        pass
-    return "0.0.0.0"
+        return get_active_network()
+    except Exception:
+        return "0.0.0.0", "OFF"
 
 
 def _try_parse(buf):
@@ -208,12 +208,16 @@ async def _handle_api_settings(conn, method, body):
         settings = load_settings()
         macro_names = get_macro_names()
         custom_macros = list_custom_macros()
-        ip = _get_ip()
+        profiles = list_profiles()
+        ip, wifi_mode = _get_net_info()
         await _send_json(conn, {
             "settings": settings,
             "macros": macro_names,
             "custom_macros": custom_macros,
-            "ip": ip
+            "profiles": profiles,
+            "active_profile": settings.get("active_profile", DEFAULT_PROFILE),
+            "ip": ip,
+            "wifi_mode": wifi_mode
         })
     elif method == "POST":
         try:
@@ -235,8 +239,93 @@ async def _handle_api_settings(conn, method, body):
         await _send_error(conn, 405, "Method not allowed")
 
 
+async def _handle_api_pins(conn, method):
+    """GET /api/pins：返回各物理按键当前按下状态（1=按下，0=松开）。"""
+    if method != "GET":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    pressed = []
+    for p in BUTTON_PINS:
+        if p is None:
+            pressed.append(0)
+        else:
+            try:
+                pressed.append(1 if p.value() == 0 else 0)
+            except Exception:
+                pressed.append(0)
+    await _send_json(conn, {"pressed": pressed})
+
+
+async def _handle_api_profiles(conn, method):
+    if method != "GET":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    s = load_settings()
+    await _send_json(conn, {
+        "profiles": list_profiles(),
+        "active": s.get("active_profile", DEFAULT_PROFILE)
+    })
+
+
+async def _handle_api_profile_item(conn, method, name, body):
+    if method == "GET":
+        cfgs = load_profile(name)
+        if cfgs is None:
+            await _send_error(conn, 404, "Profile not found")
+            return
+        await _send_json(conn, {"name": name, "button_configs": cfgs})
+    elif method == "POST":
+        try:
+            data = ujson.loads(body)
+        except Exception as e:
+            await _send_error(conn, 400, "Invalid JSON: " + str(e))
+            return
+        cfgs = data.get("button_configs") if isinstance(data, dict) else data
+        try:
+            save_profile(name, cfgs)
+        except MemoryError:
+            gc.collect()
+            await _send_error(conn, 503, "Out of memory, please retry")
+            return
+        except Exception as e:
+            await _send_error(conn, 400, "Save profile failed: " + str(e))
+            return
+        await _send_json(conn, {"status": "ok", "name": name})
+    elif method == "DELETE":
+        try:
+            delete_profile(name)
+        except Exception as e:
+            await _send_error(conn, 400, str(e))
+            return
+        await _send_json(conn, {"status": "ok"})
+    else:
+        await _send_error(conn, 405, "Method not allowed")
+
+
+async def _handle_api_profile_active(conn, method, body):
+    if method != "POST":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    try:
+        data = ujson.loads(body)
+        name = data.get("name", DEFAULT_PROFILE)
+        set_active_profile(name)
+    except Exception as e:
+        await _send_error(conn, 400, str(e))
+        return
+    await _send_json(conn, {"status": "ok", "active": name})
+
+
+async def _handle_api_ble_clear(conn, method):
+    if method != "POST":
+        await _send_error(conn, 405, "Method not allowed")
+        return
+    cleared = clear_ble_bonding()
+    await _send_json(conn, {"status": "ok", "cleared": cleared})
+
+
 async def _handle_api_button(conn, method, idx_str, body):
-    """单键配置保存接口：POST /api/button/<index>，大幅降低请求体与堆峰值。"""
+    """单键配置保存接口：POST /api/button/<index>，支持指定图层与长按复用宏。"""
     if method != "POST":
         await _send_error(conn, 405, "Method not allowed")
         return
@@ -255,8 +344,10 @@ async def _handle_api_button(conn, method, idx_str, body):
         return
     macro_name = data.get("macro", "CUSTOM")
     custom_events = data.get("custom_events")
+    profile = data.get("profile")
+    hold_macro = data.get("hold_macro")
     try:
-        save_button_config(idx, macro_name, custom_events)
+        save_button_config(idx, macro_name, custom_events, profile=profile, hold_macro=hold_macro)
     except MemoryError:
         gc.collect()
         await _send_error(conn, 503, "Out of memory, please retry")
@@ -282,7 +373,8 @@ async def _handle_api_custom_macros(conn, method):
                 "count": len(d.get("custom_events", [])),
                 "auto_interval": d.get("auto_interval", 0),
                 "long_press": d.get("long_press", 0),
-                "cancel": d.get("cancel", 1)
+                "cancel": d.get("cancel", 1),
+                "jitter_ms": d.get("jitter_ms", 0)
             })
         del d
     gc.collect()
@@ -310,7 +402,8 @@ async def _handle_api_custom_macro_item(conn, method, name, body):
             save_custom_macro(name, data)
             bind_btn = data.get("bind_button")
             if bind_btn is not None:
-                save_button_config(int(bind_btn), USER_MACRO_PREFIX + name, None)
+                save_button_config(int(bind_btn), USER_MACRO_PREFIX + name, None,
+                                   profile=data.get("bind_profile"))
         except MemoryError:
             gc.collect()
             await _send_error(conn, 503, "Out of memory, please retry")
@@ -364,6 +457,16 @@ async def _handle_request(conn, method, path, body):
             await _send_file(conn, "macro_editor.html")
         elif path == "/api/settings":
             await _handle_api_settings(conn, method, body)
+        elif path == "/api/pins":
+            await _handle_api_pins(conn, method)
+        elif path == "/api/profiles":
+            await _handle_api_profiles(conn, method)
+        elif path == "/api/profile_active":
+            await _handle_api_profile_active(conn, method, body)
+        elif path.startswith("/api/profile/"):
+            await _handle_api_profile_item(conn, method, path[len("/api/profile/"):], body)
+        elif path == "/api/ble/clear_bond":
+            await _handle_api_ble_clear(conn, method)
         elif path.startswith("/api/button/"):
             await _handle_api_button(conn, method, path[len("/api/button/"):], body)
         elif path == "/api/custom_macros":

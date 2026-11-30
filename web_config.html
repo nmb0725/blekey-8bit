@@ -4,93 +4,163 @@
 <meta charset="utf-8">
 <title>BLEKey-8bit 控制台</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t=localStorage.getItem('blekey_theme');if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.dataset.theme=t;var l=localStorage.getItem('blekey_lang');if(!l)l=(navigator.language||'zh').toLowerCase().indexOf('zh')===0?'zh':'en';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;})();</script>
 <style>
 :root{
-  --bg:#0b0f14;--card:#131a22;--card2:#18222d;--bd:#263241;--bd2:#34465a;
-  --txt:#e6edf3;--mut:#8b9bb0;--acc:#38bdf8;--acc2:#0284c7;
-  --ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--pur:#a78bfa;
+  --bg:#0c1017;--bg-glow:radial-gradient(900px 420px at 15% -10%,rgba(56,189,248,.08),transparent 65%),radial-gradient(700px 360px at 90% -15%,rgba(167,139,250,.07),transparent 60%);
+  --surf:#131923;--surf2:#18202d;--inp:#0e141e;--bd:#232f42;--bd2:#34455f;
+  --txt:#e6edf6;--mut:#8899b0;--mut2:#64758d;
+  --acc:#60a5fa;--acc-bg:rgba(96,165,250,.12);--acc-bd:rgba(96,165,250,.32);
+  --ok:#34d399;--ok-fg:#042016;--ok-bg:rgba(52,211,153,.13);--ok-bd:rgba(52,211,153,.35);
+  --pur:#c084fc;--pur-bg:rgba(192,132,252,.12);--pur-bd:rgba(192,132,252,.32);
+  --teal:#2dd4bf;
+  --warn:#fbbf24;--warn-bg:rgba(251,191,36,.12);--warn-bd:rgba(251,191,36,.34);
+  --err:#f87171;--err-bg:rgba(248,113,113,.12);--err-bd:rgba(248,113,113,.38);--rec-surf:#1d1419;
+  --sh:0 6px 24px rgba(0,0,0,.26);--sh-sm:0 2px 8px rgba(0,0,0,.18);--toast-bg:#182232;
+  --surf-a:rgba(19,25,35,.82);--kcap-top:#1d2636;
+}
+[data-theme=light]{
+  --bg:#f3f5f9;--bg-glow:radial-gradient(900px 420px at 15% -10%,rgba(37,99,235,.06),transparent 65%),radial-gradient(700px 360px at 90% -15%,rgba(124,58,237,.05),transparent 60%);
+  --surf:#ffffff;--surf2:#f8fafc;--inp:#ffffff;--bd:#e2e8f0;--bd2:#cbd5e1;
+  --txt:#0f172a;--mut:#64748b;--mut2:#94a3b8;
+  --acc:#2563eb;--acc-bg:rgba(37,99,235,.08);--acc-bd:rgba(37,99,235,.26);
+  --ok:#059669;--ok-fg:#ffffff;--ok-bg:rgba(5,150,105,.1);--ok-bd:rgba(5,150,105,.28);
+  --pur:#7c3aed;--pur-bg:rgba(124,58,237,.08);--pur-bd:rgba(124,58,237,.25);
+  --teal:#0d9488;
+  --warn:#d97706;--warn-bg:rgba(217,119,6,.1);--warn-bd:rgba(217,119,6,.3);
+  --err:#dc2626;--err-bg:rgba(220,38,38,.08);--err-bd:rgba(220,38,38,.3);--rec-surf:#fff5f5;
+  --sh:0 4px 20px rgba(15,23,42,.06);--sh-sm:0 1px 4px rgba(15,23,42,.05);--toast-bg:#ffffff;
+  --surf-a:rgba(255,255,255,.86);--kcap-top:#ffffff;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5}
-.wrap{max-width:860px;margin:0 auto;padding:16px 16px 40px}
-.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:16px}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px;letter-spacing:-.5px}
-.brand h1{margin:0;font-size:17px;font-weight:600}
-.sub{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
-.pill.ip{color:var(--acc);border-color:#0284c755}
-.pill.dirty{color:var(--warn);border-color:#f59e0b66;display:none}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:var(--bg-glow);background-repeat:no-repeat;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.5;transition:background-color .2s,color .2s}
+.wrap{max-width:960px;margin:0 auto;padding:22px 20px 56px}
+.topbar{position:sticky;top:12px;z-index:20;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:var(--surf-a);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:14px;padding:14px 18px;margin-bottom:18px;box-shadow:var(--sh)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px;letter-spacing:-.5px;box-shadow:0 4px 12px rgba(59,130,246,.28);flex-shrink:0}
+.brand h1{margin:0;font-size:16.5px;font-weight:650;letter-spacing:-.2px;line-height:1.25}
+.sub{margin-top:3px;font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;background:var(--surf2);border:1px solid var(--bd);color:var(--mut)}
+.pill.ip{color:var(--acc);background:var(--acc-bg);border-color:var(--acc-bd)}
+.pill.ip::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
+.pill.dirty{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-bd);display:none}
 .pill.dirty.show{display:inline-flex}
-.top-act{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:1px solid transparent;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;color:var(--txt);background:var(--card2);border-color:var(--bd)}
-.btn:hover:not([disabled]){border-color:var(--bd2);filter:brightness(1.08)}
-.btn[disabled]{opacity:.5;cursor:not-allowed}
-.btn-pri{background:var(--ok);color:#04160a;border-color:transparent;font-weight:600}
-.btn-dan{background:#ef444422;color:#fca5a5;border-color:#ef444466}
-.btn-dan:hover:not([disabled]){background:#ef444438}
-.btn-acc{background:#38bdf81f;color:var(--acc);border-color:#38bdf855}
-.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
-.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:5px;margin-bottom:16px}
-.tab{flex:1;text-align:center;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--mut);font-weight:500;border:none;background:transparent;font-size:13px;transition:.15s}
+.top-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{height:34px;border:1px solid var(--bd);border-radius:8px;padding:0 13px;font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s;color:var(--txt);background:var(--surf2);white-space:nowrap}
+.btn:hover:not([disabled]){border-color:var(--bd2);transform:translateY(-0.5px)}
+.btn:active:not([disabled]){transform:translateY(0)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-pri{background:var(--ok);color:var(--ok-fg);border-color:transparent;font-weight:600}
+.btn-pri:hover:not([disabled]){filter:brightness(1.06)}
+.btn-dan{background:var(--err-bg);color:var(--err);border-color:var(--err-bd)}
+.btn-dan:hover:not([disabled]){filter:brightness(1.08)}
+.btn-acc{background:var(--acc-bg);color:var(--acc);border-color:var(--acc-bd)}
+.btn-sm{height:30px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn-icon{width:34px;padding:0;font-size:15px}
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.tabs{display:inline-flex;gap:4px;background:var(--surf);border:1px solid var(--bd);border-radius:11px;padding:4px;box-shadow:var(--sh-sm)}
+.tab{height:32px;padding:0 14px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:500;border:none;background:transparent;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.tab svg{width:15px;height:15px;flex-shrink:0;opacity:.85}
 .tab:hover{color:var(--txt)}
-.tab.active{background:var(--card2);color:var(--acc);box-shadow:inset 0 0 0 1px #38bdf844}
-.tab .cnt{font-size:11px;margin-left:5px;padding:1px 6px;border-radius:999px;background:#ffffff12;color:var(--mut)}
-.tab.active .cnt{background:#38bdf822;color:var(--acc)}
+.tab.active{background:var(--acc-bg);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc-bd);font-weight:600}
+.tab .cnt{font-size:10.5px;min-width:18px;height:17px;padding:0 5px;border-radius:999px;background:var(--surf2);color:var(--mut);display:inline-flex;align-items:center;justify-content:center}
+.tab.active .cnt{background:var(--acc);color:#fff}
 .panel{display:none}
 .panel.active{display:block}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
-.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.card-hd h2{margin:0;font-size:15px;font-weight:600}
-.hint{font-size:12px;color:var(--mut)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)}
+.card-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.ttl{display:flex;align-items:center;gap:12px}
+.card-ic{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--acc-bg);color:var(--acc);border:1px solid var(--acc-bd)}
+.card-ic svg{width:17px;height:17px}
+.card-ic.pur{background:var(--pur-bg);color:var(--pur);border-color:var(--pur-bd)}
+.card-ic.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
+.card-ic.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+.card-hd h2{margin:0;font-size:14.5px;font-weight:650;letter-spacing:-.1px}
+.hint{font-size:12px;color:var(--mut);margin-top:2px}
 .btn-list{display:flex;flex-direction:column;gap:8px}
-.brow{display:grid;grid-template-columns:84px 86px 1fr auto;gap:8px;align-items:center;padding:10px 12px;background:var(--card2);border:1px solid var(--bd);border-radius:10px}
-.brow.has-err{border-color:var(--err)}
-.brow.has-warn{border-color:var(--warn)}
-.bidx{display:flex;flex-direction:column;gap:2px}
-.bidx .num{font-weight:600;font-size:13px}
-.badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:5px;width:fit-content}
-.b-trig{background:#38bdf822;color:var(--acc);border:1px solid #38bdf844}
-.b-user{background:#a78bfa22;color:var(--pur);border:1px solid #a78bfa44}
-.b-cust{background:#22c55e22;color:#86efac;border:1px solid #22c55e44}
-.pin-box{display:flex;flex-direction:column;gap:2px}
-.pin-box label{font-size:10px;color:var(--mut);margin:0}
+.brow{background:var(--surf2);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;transition:border-color .15s}
+.brow:hover{border-color:var(--bd2)}
+.brow.has-err{border-color:var(--err-bd);background:var(--err-bg)}
+.brow.has-warn{border-color:var(--warn-bd)}
+.brow.is-off{opacity:.6}
+.brow.is-off:hover{opacity:.85}
+.brow.is-pressed{border-color:var(--ok);background:var(--ok-bg);box-shadow:0 0 0 2px var(--ok-bg)}
+.brow.is-pressed .kcap{background:var(--ok);color:var(--ok-fg);border-color:transparent;transform:translateY(1px);box-shadow:none}
+.brow-main{display:grid;grid-template-columns:138px 96px 1fr auto;gap:10px;align-items:center}
+.brow-act{display:inline-flex;gap:6px;align-items:center}
+.hold-row{display:none;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)}
+.hold-row.show{display:flex}
+.hold-row label{font-size:11.5px;color:var(--mut);white-space:nowrap}
+.hold-row select{flex:1;height:30px;font-size:12px}
+.prof-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surf2);border:1px solid var(--bd);border-radius:10px;margin-bottom:12px}
+.prof-bar label{font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
+.prof-bar select{width:auto;min-width:150px;height:30px;font-size:12px}
+.btn-ok-on{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
+.bidx{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bnum{font-weight:600;font-size:13px;white-space:nowrap}
+.kcap{min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:linear-gradient(180deg,var(--kcap-top),var(--surf2));border:1px solid var(--bd2);box-shadow:inset 0 -2px 0 var(--bd),var(--sh-sm);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums}
+.brow.is-trig .kcap{border-color:var(--acc-bd);color:var(--acc)}
+.badge{display:inline-flex;align-items:center;height:19px;font-size:10.5px;font-weight:500;padding:0 6px;border-radius:5px;white-space:nowrap}
+.b-trig{background:var(--acc-bg);color:var(--acc);border:1px solid var(--acc-bd)}
+.b-user{background:var(--pur-bg);color:var(--pur);border:1px solid var(--pur-bd)}
+.b-cust{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-bd)}
 input[type=text],input[type=number],input[type=password],select{
-  width:100%;padding:7px 9px;background:#0d131a;border:1px solid var(--bd);color:var(--txt);border-radius:7px;font-size:13px;outline:none
+  width:100%;height:34px;padding:0 10px;background-color:var(--inp);border:1px solid var(--bd);color:var(--txt);border-radius:8px;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s
 }
-input:focus,select:focus{border-color:var(--acc)}
-input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238899b0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}
+.pin-field{position:relative;display:flex;align-items:center}
+.pin-pfx{position:absolute;left:9px;z-index:1;font-size:10.5px;font-weight:600;color:var(--mut2);pointer-events:none;letter-spacing:.3px}
+.pin-field input[type=number]{padding:0 6px 0 30px;font-variant-numeric:tabular-nums}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+input[disabled]{opacity:.65;cursor:not-allowed}
+input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 2px var(--err-bg)}
 input.warn{border-color:var(--warn)}
-.macro-cell{display:flex;flex-direction:column;gap:3px;min-width:0}
-.pin-note{font-size:11px;color:var(--warn)}
-.pin-note.err{color:#fca5a5}
-.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.pcard{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pin-note{display:none;font-size:11.5px;color:var(--warn);margin-top:6px;padding-left:2px}
+.pin-note.show{display:block}
+.pin-note.err{color:var(--err)}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:12px}
+.pcard{position:relative;overflow:hidden;background:var(--surf2);border:1px solid var(--bd);border-radius:11px;padding:14px;display:flex;flex-direction:column;gap:9px;transition:border-color .15s,transform .15s}
+.pcard::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--pur),var(--acc));opacity:.8}
+.pcard:hover{border-color:var(--bd2);transform:translateY(-1px)}
 .pcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pname{font-weight:600;font-size:14px;color:var(--pur);word-break:break-all}
-.pmeta{font-size:12px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap}
-.pused{font-size:11px;color:var(--mut)}
-.pused span{display:inline-block;margin-right:4px;padding:1px 6px;border-radius:5px;background:#38bdf81c;color:var(--acc)}
-.pact{display:flex;gap:6px;margin-top:auto;padding-top:4px}
-.empty{text-align:center;padding:28px 16px;color:var(--mut);border:1px dashed var(--bd);border-radius:10px}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field{display:flex;flex-direction:column;gap:4px}
-.field label{font-size:12px;color:var(--mut)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.chip{padding:5px 10px;border-radius:8px;border:1px solid var(--bd);background:#0d131a;color:var(--mut);cursor:pointer;font-size:12px;user-select:none;transition:.15s}
-.chip.on{background:#38bdf822;border-color:var(--acc);color:var(--acc);font-weight:600}
-.pw-wrap{display:flex;gap:6px}
+.pname{font-weight:650;font-size:13.5px;color:var(--pur);word-break:break-all}
+.pmeta{font-size:12px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.pused{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pused span{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;background:var(--acc-bg);color:var(--acc);font-weight:500}
+.pact{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+.empty{text-align:center;padding:34px 18px;color:var(--mut);border:1px dashed var(--bd2);border-radius:11px;font-size:13px;background:var(--surf2)}
+.empty .em-ic{display:block;width:30px;height:30px;margin:0 auto 10px;color:var(--mut2)}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;font-weight:500;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--bd);background:var(--surf2);color:var(--mut);cursor:pointer;font-size:12px;font-weight:500;display:inline-flex;align-items:center;user-select:none;transition:all .15s}
+.chip:hover{border-color:var(--bd2);color:var(--txt)}
+.chip.on{background:var(--acc-bg);border-color:var(--acc-bd);color:var(--acc);font-weight:600}
+.chip.on::before{content:'✓';margin-right:5px;font-weight:700}
+.pw-wrap{display:flex;gap:6px;align-items:center}
 .pw-wrap input{flex:1}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
-  padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;z-index:99;transition:.2s;max-width:90vw;border:1px solid var(--bd);background:#18222d;color:var(--txt);box-shadow:0 8px 24px #0008}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.card,.brow,.btn,.tab,.chip,.pcard,input,select{transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,transform .15s}
+.foot{text-align:center;font-size:11.5px;color:var(--mut2);margin-top:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:500;z-index:99;transition:all .2s;max-width:90vw;
+  border:1px solid var(--bd2);background:var(--toast-bg);color:var(--txt);box-shadow:var(--sh)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#toast.ok{border-color:#22c55e88;background:#0f291a;color:#86efac}
-#toast.err{border-color:#ef444488;background:#2b1114;color:#fca5a5}
-#toast.warn{border-color:#f59e0b88;background:#2b200e;color:#fde68a}
-@media(max-width:620px){
-  .brow{grid-template-columns:1fr 90px;gap:8px}
-  .macro-cell{grid-column:1 / -1}
-  .brow .btn{grid-column:1 / -1;justify-content:center}
+#toast.ok{border-color:var(--ok-bd);color:var(--ok)}
+#toast.err{border-color:var(--err-bd);color:var(--err)}
+#toast.warn{border-color:var(--warn-bd);color:var(--warn)}
+#toast.ok::before{content:'✓';font-weight:700}
+#toast.err::before{content:'✕';font-weight:700}
+#toast.warn::before{content:'!';font-weight:700}
+@media(max-width:720px){
+  .wrap{padding:14px 12px 44px}
+  .card{padding:14px}
+  .tabs{width:100%}
+  .tab{flex:1;justify-content:center;padding:0 8px}
+  .brow-main{grid-template-columns:1fr 94px;gap:8px}
+  .brow-main select{grid-column:1 / -1}
+  .brow-main .btn{grid-column:1 / -1;width:100%}
   .fgrid{grid-template-columns:1fr}
 }
 </style>
@@ -101,32 +171,48 @@ input.warn{border-color:var(--warn)}
     <div class="brand">
       <div class="logo">8B</div>
       <div>
-        <h1>BLEKey-8bit 配置控制台</h1>
+        <h1><span data-i18n="appTitle">BLEKey-8bit 配置控制台</span> <span class="pill" style="vertical-align:middle;margin-left:4px">v3.0</span></h1>
         <div class="sub">
           <span class="pill ip" id="ip-pill">IP: --</span>
-          <span class="pill dirty" id="dirty-pill">● 有未保存修改</span>
+          <span class="pill dirty" id="dirty-pill" data-i18n="dirty">● 有未保存修改</span>
         </div>
       </div>
     </div>
     <div class="top-act">
-      <button class="btn btn-pri" id="btn-save" onclick="save()">保存设置</button>
-      <button class="btn btn-dan" id="btn-reboot" onclick="reboot()">保存并重启</button>
+      <button class="btn btn-sm" id="lang-btn" type="button" onclick="toggleLang()" style="height:34px;min-width:44px;font-weight:600" title="Switch Language">EN</button>
+      <button class="btn btn-icon" id="theme-btn" type="button" onclick="toggleTheme()" title="切换亮/暗色主题">☀</button>
+      <button class="btn btn-pri" id="btn-save" onclick="save()" data-i18n="save">保存设置</button>
+      <button class="btn btn-dan" id="btn-reboot" onclick="reboot()" data-i18n="saveReboot">保存并重启</button>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="buttons" onclick="switchTab('buttons')">按键映射 <span class="cnt" id="cnt-btns">0</span></button>
-    <button class="tab" data-tab="presets" onclick="switchTab('presets')">自定义方案库 <span class="cnt" id="cnt-presets">0</span></button>
-    <button class="tab" data-tab="system" onclick="switchTab('system')">系统与 WiFi</button>
-  </nav>
+  <div class="nav-row">
+    <nav class="tabs">
+      <button class="tab active" data-tab="buttons" onclick="switchTab('buttons')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span data-i18n="tabButtons">按键映射</span> <span class="cnt" id="cnt-btns">0</span></button>
+      <button class="tab" data-tab="presets" onclick="switchTab('presets')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><span data-i18n="tabPresets">自定义方案库</span> <span class="cnt" id="cnt-presets">0</span></button>
+      <button class="tab" data-tab="system" onclick="switchTab('system')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span data-i18n="tabSystem">系统与 WiFi</span></button>
+    </nav>
+    <span class="hint" id="nav-tip" data-i18n="navTip">所有修改需保存并重启设备后生效</span>
+  </div>
 
   <section id="panel-buttons" class="panel active">
     <div class="card">
       <div class="card-hd">
-        <div>
-          <h2>物理按键与宏绑定</h2>
-          <div class="hint">修改 GPIO 或宏绑定后请点击右上角「保存并重启」生效；点击「编辑」可录制按键或载入自定义方案。</div>
+        <div class="ttl">
+          <span class="card-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>
+          <div>
+            <h2 data-i18n="btnCardTitle">物理按键与宏绑定</h2>
+            <div class="hint" data-i18n="btnCardHint">可自由修改 GPIO、多图层宏绑定与长按复用；点击「测试」按下实体键可实时高亮核对接线。</div>
+          </div>
         </div>
+        <button class="btn btn-sm" id="pin-test-btn" type="button" onclick="togglePinTest()">🔌 按键测试</button>
+      </div>
+      <div class="prof-bar">
+        <label data-i18n="curProfile">当前图层</label>
+        <select id="prof-sel" onchange="onProfileSelect()"></select>
+        <button class="btn btn-sm btn-acc" type="button" onclick="createProfile()" data-i18n="newProfile">+ 新建图层</button>
+        <button class="btn btn-sm" type="button" id="prof-active-btn" onclick="setActiveProfileUI()" data-i18n="setBootProfile">设为默认启动</button>
+        <button class="btn btn-sm btn-dan" type="button" id="prof-del-btn" onclick="deleteProfileUI()" data-i18n="delProfile">删除图层</button>
       </div>
       <div class="btn-list" id="btns"></div>
     </div>
@@ -135,11 +221,14 @@ input.warn{border-color:var(--warn)}
   <section id="panel-presets" class="panel">
     <div class="card">
       <div class="card-hd">
-        <div>
-          <h2>可复用自定义方案库</h2>
-          <div class="hint">方案独立存储在设备中，可在「按键映射」里直接分配给任意多个按键，或在编辑器里一键载入作为模板。</div>
+        <div class="ttl">
+          <span class="card-ic pur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>
+          <div>
+            <h2 data-i18n="presetCardTitle">可复用自定义方案库</h2>
+            <div class="hint" data-i18n="presetCardHint">方案独立存储在设备中，可在「按键映射」里直接分配给任意多个按键，或在编辑器内一键载入作为模板。</div>
+          </div>
         </div>
-        <button class="btn btn-acc btn-sm" onclick="newPreset()">+ 新建方案</button>
+        <button class="btn btn-acc btn-sm" onclick="newPreset()" data-i18n="newPreset">+ 新建方案</button>
       </div>
       <div id="preset-list"></div>
     </div>
@@ -148,64 +237,344 @@ input.warn{border-color:var(--warn)}
   <section id="panel-system" class="panel">
     <div class="card">
       <div class="card-hd">
-        <div>
-          <h2>配置模式触发组合键</h2>
-          <div class="hint">点选至少 1 个按键作为触发键（长按进入/退出配置模式）。避免只选 1 个平时高频使用的按键。</div>
+        <div class="ttl">
+          <span class="card-ic warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/></svg></span>
+          <div>
+            <h2 data-i18n="trigTitle">配置模式触发组合键</h2>
+            <div class="hint" data-i18n="trigHint">点选至少 1 个按键作为触发键（长按进入/退出配置模式），建议选择 2 个不常同时按的键。</div>
+          </div>
         </div>
       </div>
       <div class="chips" id="trigger-chips"></div>
-      <div class="hint" id="trigger-summary" style="margin-top:8px"></div>
+      <div class="hint" id="trigger-summary" style="margin-top:10px"></div>
     </div>
 
     <div class="card">
-      <div class="card-hd"><h2>系统与网络参数</h2></div>
+      <div class="card-hd">
+        <div class="ttl">
+          <span class="card-ic pur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></span>
+          <div>
+            <h2 data-i18n="profSwTitle">图层切换组合键 (Profiles)</h2>
+            <div class="hint" data-i18n="profSwHint">工作模式下同时按下所选按键即可循环切换图层（LED 闪烁次数表示当前第几图层）；不选则禁用物理切换。</div>
+          </div>
+        </div>
+      </div>
+      <div class="chips" id="prof-switch-chips"></div>
+      <div class="hint" id="prof-switch-summary" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="ttl">
+          <span class="card-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span>
+          <div><h2 data-i18n="hwTitle">蓝牙、硬件与网络参数</h2></div>
+        </div>
+        <button class="btn btn-dan btn-sm" type="button" onclick="clearBleBond()" data-i18n="clearBond">清除蓝牙配对</button>
+      </div>
       <div class="fgrid">
         <div class="field">
-          <label>触发长按时长 (ms)</label>
-          <input id="longpress" type="number" min="500" max="30000" placeholder="3000">
+          <label data-i18n="lblBleName">蓝牙设备名称 (1–20 字符)</label>
+          <input id="blename" type="text" maxlength="20" placeholder="ble_keyboard_mouse">
         </div>
         <div class="field">
-          <label>Web 端口 (1-65535)</label>
+          <label data-i18n="lblLongPress">触发长按时长 (ms)</label>
+          <input id="longpress" type="number" min="300" max="30000" placeholder="3000">
+        </div>
+        <div class="field">
+          <label data-i18n="lblDebounce">按键去抖时长 (5–50 ms)</label>
+          <input id="debounce" type="number" min="5" max="50" placeholder="15">
+        </div>
+        <div class="field">
+          <label data-i18n="lblTapHold">短按/长按判定阈值 (150–3000 ms)</label>
+          <input id="taphold" type="number" min="150" max="3000" placeholder="400">
+        </div>
+        <div class="field">
+          <label data-i18n="lblIdleSleep">空闲省电降频 (分钟, 0=关闭)</label>
+          <input id="idlesleep" type="number" min="0" max="1440" placeholder="0">
+        </div>
+        <div class="field">
+          <label data-i18n="lblWebPort">Web 端口 (1–65535)</label>
           <input id="webport" type="number" min="1" max="65535" placeholder="80">
         </div>
         <div class="field">
-          <label>Web 监听地址</label>
+          <label data-i18n="lblWebHost">Web 监听地址</label>
           <input id="webhost" type="text" placeholder="0.0.0.0">
         </div>
         <div class="field">
-          <label>GND 参考引脚 (只读提示)</label>
+          <label data-i18n="lblGnd">GND 参考引脚 (只读)</label>
           <input id="gndinfo" type="text" disabled>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-hd"><h2>WiFi 设置</h2></div>
-      <div class="fgrid">
-        <div class="field">
-          <label>WiFi 名称 (SSID)</label>
-          <input id="wifissid" type="text" placeholder="请输入 2.4GHz WiFi 名称">
-        </div>
-        <div class="field">
-          <label>WiFi 密码</label>
-          <div class="pw-wrap">
-            <input id="wifipw" type="password" placeholder="WiFi 密码">
-            <button class="btn btn-sm" type="button" id="pwbtn" onclick="togglePw()">显示</button>
+      <div class="card-hd">
+        <div class="ttl">
+          <span class="card-ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg></span>
+          <div>
+            <h2 data-i18n="wifiTitle">WiFi 与兜底热点设置</h2>
+            <div class="hint" data-i18n="wifiHint">若 WiFi 未填写或连接超时，设备会自动开启兜底热点（默认 192.168.4.1）。</div>
           </div>
         </div>
       </div>
+      <div class="fgrid">
+        <div class="field">
+          <label data-i18n="lblWifiSsid">WiFi 名称 (2.4GHz SSID)</label>
+          <input id="wifissid" type="text" data-i18n-ph="phWifiSsid" placeholder="请输入 2.4GHz WiFi 名称">
+        </div>
+        <div class="field">
+          <label data-i18n="lblWifiPw">WiFi 密码</label>
+          <div class="pw-wrap">
+            <input id="wifipw" type="password" data-i18n-ph="phWifiPw" placeholder="WiFi 密码">
+            <button class="btn btn-sm" type="button" id="pwbtn" onclick="togglePw()" style="height:34px">显示</button>
+          </div>
+        </div>
+        <div class="field">
+          <label data-i18n="lblApSsid">兜底 AP 热点名称</label>
+          <input id="apssid" type="text" maxlength="31" placeholder="BLEKey-Setup">
+        </div>
+        <div class="field">
+          <label data-i18n="lblApPw">兜底 AP 热点密码 (留空=无密码, ≥8位=WPA2)</label>
+          <input id="appw" type="text" maxlength="32" data-i18n-ph="phApPw" placeholder="留空表示开放热点">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="ttl">
+          <span class="card-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+          <div>
+            <h2 data-i18n="bkTitle">配置备份与恢复</h2>
+            <div class="hint" data-i18n="bkHint">一键导出全部设置、自定义方案与多图层配置为 JSON，或从备份文件恢复。</div>
+          </div>
+        </div>
+      </div>
+      <div class="top-act">
+        <button class="btn btn-acc" type="button" onclick="exportBackup()" data-i18n="btnExport">导出全部配置 (.json)</button>
+        <button class="btn" type="button" onclick="document.getElementById('import-file').click()" data-i18n="btnImport">导入恢复配置</button>
+        <input id="import-file" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
+      </div>
     </div>
   </section>
+  <div class="foot" data-i18n="footer">BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB</div>
 </div>
 <div id="toast"></div>
 
 <script>
-var M=[], CM=[], PRESETS=[], S=null, TRIG=[];
+var LANG=document.documentElement.dataset.lang||'zh';
+var I18N={
+  zh:{
+    docTitle:'BLEKey-8bit v3.0 控制台',
+    appTitle:'BLEKey-8bit 配置控制台',
+    dirty:'● 有未保存修改',
+    save:'保存设置',saving:'保存中...',
+    saveReboot:'保存并重启',processing:'处理中...',
+    tabButtons:'按键映射',tabPresets:'自定义方案库',tabSystem:'系统与 WiFi',
+    navTip:'所有修改需保存并重启设备后生效',
+    btnCardTitle:'物理按键与宏绑定',
+    btnCardHint:'可自由修改 GPIO、多图层宏绑定与长按复用；点击「按键测试」按下实体键可实时高亮核对接线。',
+    pinTest:'🔌 按键测试',pinTesting:'⏹ 停止测试',pinTestHint:'按键测试已开启：按下实体按键观察高亮',
+    curProfile:'当前图层',newProfile:'+ 新建图层',setBootProfile:'设为默认启动',delProfile:'删除图层',bootSuffix:' ★(默认启动)',
+    presetCardTitle:'可复用自定义方案库',
+    presetCardHint:'方案独立存储在设备中，可在「按键映射」里直接分配给任意多个按键，或在编辑器内一键载入作为模板。',
+    newPreset:'+ 新建方案',
+    trigTitle:'配置模式触发组合键',
+    trigHint:'点选至少 1 个按键作为触发键（长按进入/退出配置模式），建议选择 2 个不常同时按的键。',
+    profSwTitle:'图层切换组合键 (Profiles)',
+    profSwHint:'工作模式下同时按下所选按键即可循环切换图层（LED 闪烁次数表示当前第几图层）；不选则禁用物理切换。',
+    hwTitle:'蓝牙、硬件与网络参数',clearBond:'清除蓝牙配对',
+    lblBleName:'蓝牙设备名称 (1–20 字符)',lblLongPress:'触发长按时长 (ms)',
+    lblDebounce:'按键去抖时长 (5–50 ms)',lblTapHold:'短按/长按判定阈值 (150–3000 ms)',
+    lblIdleSleep:'空闲省电降频 (分钟, 0=关闭)',lblWebPort:'Web 端口 (1–65535)',
+    lblWebHost:'Web 监听地址',lblGnd:'GND 参考引脚 (只读)',
+    wifiTitle:'WiFi 与兜底热点设置',
+    wifiHint:'若 WiFi 未填写或连接超时，设备会自动开启兜底热点（默认 192.168.4.1）。',
+    lblWifiSsid:'WiFi 名称 (2.4GHz SSID)',lblWifiPw:'WiFi 密码',
+    lblApSsid:'兜底 AP 热点名称',lblApPw:'兜底 AP 热点密码 (留空=无密码, ≥8位=WPA2)',
+    phWifiSsid:'请输入 2.4GHz WiFi 名称',phWifiPw:'WiFi 密码',phApPw:'留空表示开放热点',
+    show:'显示',hide:'隐藏',
+    bkTitle:'配置备份与恢复',bkHint:'一键导出全部设置、自定义方案与多图层配置为 JSON，或从备份文件恢复。',
+    btnExport:'导出全部配置 (.json)',btnImport:'导入恢复配置',
+    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB',
+    themeToLight:'切换为亮色主题',themeToDark:'切换为暗色主题',
+    netAp:'AP热点 · ',netSta:'WiFi · ',reqTimeout:'请求超时',loadFailed:'加载失败: {0}',
+    mHoldAuto:'长按连发 ({0}ms)',mHold:'长按执行',mToggle:'开关循环 ({0}ms)',mOnce:'单次触发',
+    profDiscard:'当前有未保存修改，切换图层将丢弃未保存内容，继续吗？',
+    profLoadFail:'加载图层失败: {0}',
+    profPrompt:'请输入新图层名称（1–24 位字母、数字、下划线或短横线，如 GameA）：',
+    profBadName:'图层名无效或与 Default 冲突',profExists:'图层「{0}」已存在',
+    profCreated:'已创建图层「{0}」',profCreateFail:'创建失败: {0}',
+    profSetOk:'已将「{0}」设为默认启动图层',profSetFail:'设置失败: {0}',
+    profDelConfirm:'确定删除图层「{0}」吗？',profDelOk:'已删除图层「{0}」',profDelFail:'删除失败: {0}',
+    grpBase:'基础',optDis:'DISABLED (禁用)',optDisHold:'DISABLED (无长按复用)',optCustom:'CUSTOM (本键独立自定义)',
+    grpUser:'我的自定义方案 (可多键共用)',grpBuiltIn:'内置宏',
+    bdgTrig:'触发',bdgShared:'共享',bdgSteps:'{0}步',bdgHold:'长按',bdgHoldTitle:'已配置长按复用',
+    btnTitle:'按键 {0}',holdBtn:'长按',holdBtnTitle:'配置长按复用宏',editBtn:'✎ 编辑',holdLbl:'长按复用 (Hold):',
+    presetEmpty:'还没有保存的自定义方案。\n点击右上角「+ 新建方案」，或在任意按键的宏编辑器中录制后点「保存为可复用方案」。',
+    evCount:'{0} 条事件',cancelRel:'松开中断: {0}',on:'开',off:'关',
+    usedBy:'已绑定: ',unused:'暂未绑定按键',btnShort:'按键 {0}',editRec:'✎ 编辑 / 录制',del:'删除',
+    chipLbl:'按键 {0} (索引 {1})',
+    profSwCur:'当前图层切换组合：{0}',profSwNone:'当前未设置物理图层切换组合键（仅通过 Web 切换）',
+    bleClearConfirm:'确定清除蓝牙配对密钥吗？清除后重启设备，电脑需删除旧设备重新配对。',
+    bleCleared:'蓝牙配对信息已清除（重启后生效）',bleNone:'当前无已保存的蓝牙配对信息',bleClearFail:'清除失败: {0}',
+    trigCur:'当前触发组合：{0}（索引 {1}）',trigNone:'⚠ 请至少选择 1 个触发键，否则无法进入/退出配置模式！',
+    editTipDis:'请先为按键启用宏',editTipEn:'编辑或录制宏',
+    pinInvalid:'无效引脚号',pinRange:'ESP32 GPIO 范围为 0–39',pinFlash:'GPIO {0} 为内部 Flash 引脚，禁止使用',
+    pinGnd:'GPIO {0} 与 GND 引脚冲突',pinDup:'GPIO {0} 与其他按键重复',
+    pinNoPull:'警告：GPIO {0} 无内部上拉电阻，需外接上拉',pinLed:'提示：GPIO 2 为板载 LED 引脚',
+    btnErrPrefix:'按键 {0}: {1}',rangeErr:'{0}需在 {1}–{2} 之间',
+    needTrig:'请至少选择 1 个触发键',badBleName:'蓝牙设备名称需为 1–20 字符',
+    fLongPress:'触发长按时长(ms)',fDebounce:'去抖时长(ms)',fTapHold:'短按/长按判定阈值(ms)',
+    fIdleSleep:'空闲省电(分钟)',fWebPort:'Web 端口',badApPw:'AP 热点密码需留空或至少 8 位',
+    leaveConfirm:'当前页面有未保存的修改，确定先离开吗？',
+    packing:'正在打包全部配置…',exported:'已导出完整配置备份',exportFail:'导出失败: {0}',
+    badJson:'无效 JSON 文件',badBackup:'备份文件格式不正确',
+    importConfirm:'确定从备份恢复配置？将覆盖设备上的同名方案、图层与系统设置。',
+    importing:'正在逐项恢复配置，请勿关闭页面…',imported:'配置恢复成功！（重启设备后生效）',importFail:'导入失败: {0}',
+    delPresetConfirm:'确定删除自定义方案「{0}」吗？',
+    delPresetUsed:'\n注意：{0} 正在使用该方案，删除后将自动变为 DISABLED。',
+    delPresetOk:'已删除方案 {0}',delPresetFail:'删除失败: {0}',
+    saveReject:'设备拒绝保存',savedOk:'设置已保存（重启后生效）',saveFail:'保存失败: {0}',
+    rebooting:'已保存，设备重启中…',saveCancelReboot:'保存失败，已取消重启',errPrefix:'出错: {0}',
+    backOnline:'设备已重新上线，正在刷新…',pollTimeout:'60秒未连回设备，请确认设备处于配置模式后手动刷新',
+    unloadWarn:'有未保存的修改'
+  },
+  en:{
+    docTitle:'BLEKey-8bit v3.0 Console',
+    appTitle:'BLEKey-8bit Console',
+    dirty:'● Unsaved Changes',
+    save:'Save',saving:'Saving...',
+    saveReboot:'Save & Reboot',processing:'Working...',
+    tabButtons:'Buttons',tabPresets:'Presets',tabSystem:'System & WiFi',
+    navTip:'Save & reboot the device to apply changes',
+    btnCardTitle:'Button & Macro Bindings',
+    btnCardHint:'Edit GPIO pins, multi-profile bindings, and tap/hold dual macros; use Pin Test to highlight wired buttons live.',
+    pinTest:'🔌 Pin Test',pinTesting:'⏹ Stop Test',pinTestHint:'Pin Test active: press physical buttons to highlight',
+    curProfile:'Profile',newProfile:'+ New Profile',setBootProfile:'Set as Boot Default',delProfile:'Delete Profile',bootSuffix:' ★(Boot)',
+    presetCardTitle:'Reusable Custom Presets',
+    presetCardHint:'Saved independently on the device; assign to multiple buttons or load as templates in the Macro Editor.',
+    newPreset:'+ New Preset',
+    trigTitle:'Config Mode Trigger Combo',
+    trigHint:'Select at least 1 button (hold to enter/exit config mode). Pick 2 keys you rarely press together.',
+    profSwTitle:'Profile Switch Combo',
+    profSwHint:'Press selected buttons together in normal mode to cycle profiles (LED flashes indicate profile index). Leave empty to disable.',
+    hwTitle:'BLE, Hardware & Network',clearBond:'Clear BLE Pairing',
+    lblBleName:'BLE Device Name (1–20 chars)',lblLongPress:'Trigger Long Press (ms)',
+    lblDebounce:'Debounce Time (5–50 ms)',lblTapHold:'Tap/Hold Threshold (150–3000 ms)',
+    lblIdleSleep:'Idle Power-Save (min, 0=off)',lblWebPort:'Web Port (1–65535)',
+    lblWebHost:'Web Host',lblGnd:'GND Pins (read-only)',
+    wifiTitle:'WiFi & AP Hotspot Fallback',
+    wifiHint:'If WiFi is empty or times out, an AP hotspot starts automatically (default 192.168.4.1).',
+    lblWifiSsid:'WiFi SSID (2.4GHz)',lblWifiPw:'WiFi Password',
+    lblApSsid:'Fallback AP SSID',lblApPw:'Fallback AP Password (empty=open, ≥8=WPA2)',
+    phWifiSsid:'Enter 2.4GHz WiFi SSID',phWifiPw:'WiFi password',phApPw:'Leave blank for open AP',
+    show:'Show',hide:'Hide',
+    bkTitle:'Backup & Restore',bkHint:'Export settings, custom presets, and profiles to JSON, or restore from backup.',
+    btnExport:'Export Backup (.json)',btnImport:'Import Backup',
+    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID Macro Keypad · Author: NMB',
+    themeToLight:'Switch to Light Theme',themeToDark:'Switch to Dark Theme',
+    netAp:'AP · ',netSta:'WiFi · ',reqTimeout:'Request timeout',loadFailed:'Load failed: {0}',
+    mHoldAuto:'Hold Repeat ({0}ms)',mHold:'Hold Macro',mToggle:'Toggle Repeat ({0}ms)',mOnce:'Single Shot',
+    profDiscard:'Unsaved changes will be lost when switching profiles. Continue?',
+    profLoadFail:'Failed to load profile: {0}',
+    profPrompt:'Enter new profile name (1–24 chars: letters, digits, _ or -, e.g. GameA):',
+    profBadName:'Invalid profile name or reserved Default',profExists:'Profile "{0}" already exists',
+    profCreated:'Created profile "{0}"',profCreateFail:'Create failed: {0}',
+    profSetOk:'Set "{0}" as boot default profile',profSetFail:'Failed: {0}',
+    profDelConfirm:'Delete profile "{0}"?',profDelOk:'Deleted profile "{0}"',profDelFail:'Delete failed: {0}',
+    grpBase:'Basic',optDis:'DISABLED',optDisHold:'DISABLED (No hold macro)',optCustom:'CUSTOM (Button-specific)',
+    grpUser:'My Custom Presets (Shared)',grpBuiltIn:'Built-in Macros',
+    bdgTrig:'Trig',bdgShared:'Shared',bdgSteps:'{0} ev',bdgHold:'Hold',bdgHoldTitle:'Hold macro configured',
+    btnTitle:'Button {0}',holdBtn:'Hold',holdBtnTitle:'Configure hold macro',editBtn:'✎ Edit',holdLbl:'Hold Macro:',
+    presetEmpty:'No saved custom presets yet.\nClick "+ New Preset" above, or record one in the Macro Editor and save as a reusable preset.',
+    evCount:'{0} events',cancelRel:'Cancel on release: {0}',on:'On',off:'Off',
+    usedBy:'Bound: ',unused:'Not bound yet',btnShort:'Btn {0}',editRec:'✎ Edit / Record',del:'Delete',
+    chipLbl:'Btn {0} (idx {1})',
+    profSwCur:'Switch combo: {0}',profSwNone:'No physical profile switch combo set (Web only)',
+    bleClearConfirm:'Clear saved BLE pairing keys? After rebooting, remove the old device on your host to re-pair.',
+    bleCleared:'BLE pairing cleared (effective after reboot)',bleNone:'No saved BLE pairing keys found',bleClearFail:'Clear failed: {0}',
+    trigCur:'Trigger combo: {0} (idx {1})',trigNone:'⚠ Select at least 1 trigger button, or you cannot enter/exit config mode!',
+    editTipDis:'Enable a macro first',editTipEn:'Edit or record macro',
+    pinInvalid:'Invalid pin number',pinRange:'ESP32 GPIO range is 0–39',pinFlash:'GPIO {0} is internal Flash pin (forbidden)',
+    pinGnd:'GPIO {0} conflicts with GND pin',pinDup:'GPIO {0} duplicates another button',
+    pinNoPull:'Warning: GPIO {0} lacks internal pull-up',pinLed:'Note: GPIO 2 is onboard LED pin',
+    btnErrPrefix:'Button {0}: {1}',rangeErr:'{0} must be between {1} and {2}',
+    needTrig:'Select at least 1 trigger button',badBleName:'BLE device name must be 1–20 chars',
+    fLongPress:'Long press (ms)',fDebounce:'Debounce (ms)',fTapHold:'Tap/Hold threshold (ms)',
+    fIdleSleep:'Idle power-save (min)',fWebPort:'Web port',badApPw:'AP password must be blank or ≥8 chars',
+    leaveConfirm:'You have unsaved changes. Leave anyway?',
+    packing:'Packing full configuration…',exported:'Full backup exported',exportFail:'Export failed: {0}',
+    badJson:'Invalid JSON file',badBackup:'Invalid backup file format',
+    importConfirm:'Restore from backup? Same-named presets, profiles, and settings will be overwritten.',
+    importing:'Restoring items, please do not close…',imported:'Backup restored! (Reboot to apply)',importFail:'Import failed: {0}',
+    delPresetConfirm:'Delete custom preset "{0}"?',
+    delPresetUsed:'\nNote: {0} currently uses this preset and will be set to DISABLED.',
+    delPresetOk:'Deleted preset {0}',delPresetFail:'Delete failed: {0}',
+    saveReject:'Save rejected by device',savedOk:'Saved (reboot to apply)',saveFail:'Save failed: {0}',
+    rebooting:'Saved, rebooting device…',saveCancelReboot:'Save failed, reboot cancelled',errPrefix:'Error: {0}',
+    backOnline:'Device is back online, reloading…',pollTimeout:'Device unreachable after 60s; check connection and refresh manually',
+    unloadWarn:'Unsaved changes'
+  }
+};
+function tr(k){
+  var args=arguments;
+  var s=(I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;
+  return s.replace(/\{(\d+)\}/g,function(_,i){var v=args[(+i)+1];return v!==undefined?v:'';});
+}
+var M=[], CM=[], PRESETS=[], PROFILES=['Default'], S=null, TRIG=[], PSWITCH=[];
+var activeProfile='Default', curProfile='Default', curBtnConfigs=[], lastNet={ip:'--',mode:''};
+var pinTestTimer=null;
 var dirty=false, toastTimer=null;
 var FORBIDDEN_PINS=[6,7,8,9,10,11];
 var INPUT_ONLY_PINS=[34,35,36,37,38,39];
 var saveBtn=document.getElementById('btn-save');
 var rebootBtn=document.getElementById('btn-reboot');
+
+function syncThemeBtn(){
+  var isLight=(document.documentElement.dataset.theme==='light');
+  var b=document.getElementById('theme-btn');
+  b.textContent=isLight?'☾':'☀';
+  b.title=tr(isLight?'themeToDark':'themeToLight');
+}
+function toggleTheme(){
+  var next=(document.documentElement.dataset.theme==='light')?'dark':'light';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('blekey_theme',next);}catch(e){}
+  syncThemeBtn();
+}
+function applyLang(){
+  document.title=tr('docTitle');
+  var lb=document.getElementById('lang-btn');
+  if(lb)lb.textContent=(LANG==='zh')?'EN':'中文';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=tr(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=tr(el.dataset.i18nPh);});
+  var pw=document.getElementById('wifipw'), pwb=document.getElementById('pwbtn');
+  if(pw&&pwb)pwb.textContent=tr(pw.type==='password'?'show':'hide');
+  var ptb=document.getElementById('pin-test-btn');
+  if(ptb)ptb.textContent=tr(pinTestTimer?'pinTesting':'pinTest');
+  var mTag=(lastNet.mode==='AP')?tr('netAp'):(lastNet.mode==='STA'?tr('netSta'):'');
+  var ipEl=document.getElementById('ip-pill');
+  if(ipEl)ipEl.textContent=mTag+(lastNet.ip||'--');
+  syncThemeBtn();
+}
+function toggleLang(){
+  LANG=(LANG==='zh')?'en':'zh';
+  document.documentElement.dataset.lang=LANG;
+  document.documentElement.lang=(LANG==='en')?'en':'zh-CN';
+  try{localStorage.setItem('blekey_lang',LANG);}catch(e){}
+  applyLang();
+  if(S){
+    // 快照当前表单值，切换语言时不丢未保存修改
+    if(document.getElementById('p0'))curBtnConfigs=getCurrentBtnConfigs();
+    renderProfileBar();
+    renderButtons();
+    renderPresets();
+    renderTriggerChips();
+    renderProfSwitchChips();
+  }
+}
+applyLang();
 
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(t,c){
@@ -220,13 +589,13 @@ function setDirty(v){
 }
 function setBusy(b){
   saveBtn.disabled=b;rebootBtn.disabled=b;
-  saveBtn.textContent=b?'保存中...':'保存设置';
-  rebootBtn.textContent=b?'处理中...':'保存并重启';
+  saveBtn.textContent=tr(b?'saving':'save');
+  rebootBtn.textContent=tr(b?'processing':'saveReboot');
 }
 function apiFetch(url,opts,noJson){
   opts=opts||{};
   return new Promise(function(res,rej){
-    var t=setTimeout(function(){rej(new Error('请求超时'));},9000);
+    var t=setTimeout(function(){rej(new Error(tr('reqTimeout')));},9000);
     fetch(url,opts).then(function(r){
       clearTimeout(t);
       if(!r.ok)return r.text().then(function(tx){throw new Error(tx||('HTTP '+r.status));});
@@ -235,71 +604,175 @@ function apiFetch(url,opts,noJson){
   });
 }
 function switchTab(name){
+  if(name!=='buttons'&&pinTestTimer)stopPinTest();
   document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.tab===name);});
   document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id==='panel-'+name);});
 }
 function modeLabel(p){
-  if(p.long_press&&p.auto_interval>0)return '长按连发 ('+p.auto_interval+'ms)';
-  if(p.long_press)return '长按执行';
-  if(p.auto_interval>0)return '开关循环 ('+p.auto_interval+'ms)';
-  return '单次触发';
+  var s='';
+  if(p.long_press&&p.auto_interval>0)s=tr('mHoldAuto',p.auto_interval);
+  else if(p.long_press)s=tr('mHold');
+  else if(p.auto_interval>0)s=tr('mToggle',p.auto_interval);
+  else s=tr('mOnce');
+  if(p.jitter_ms>0)s+=' · ±'+p.jitter_ms+'ms';
+  return s;
 }
-function loadAll(){
+function loadAll(keepProfile){
   apiFetch('/api/settings').then(function(d){
     M=d.macros||[];
     CM=d.custom_macros||[];
+    PROFILES=d.profiles||['Default'];
+    activeProfile=d.active_profile||'Default';
     S=d.settings;
     TRIG=(S.trigger_pins||[]).slice();
-    document.getElementById('ip-pill').textContent='IP: '+(d.ip||'--');
-    renderButtons();
+    PSWITCH=(S.profile_switch_pins||[]).slice();
+    lastNet={ip:d.ip||'--',mode:d.wifi_mode||''};
+    applyLang();
+    if(!keepProfile||PROFILES.indexOf(curProfile)<0)curProfile=activeProfile;
+    renderProfileBar();
     renderSystem();
+    return loadProfileConfigs(curProfile);
+  }).then(function(){
     setDirty(false);
     return apiFetch('/api/custom_macros');
   }).then(function(d){
     PRESETS=(d&&d.presets)||[];
     renderPresets();
-  }).catch(function(e){toast('加载失败: '+e.message,'err');});
+  }).catch(function(e){toast(tr('loadFailed',e.message),'err');});
 }
-function buildMacroOptions(cur){
-  var base=['DISABLED','CUSTOM'];
+function renderProfileBar(){
+  var sel=document.getElementById('prof-sel'), h='';
+  PROFILES.forEach(function(n){
+    h+='<option value="'+esc(n)+'"'+(n===curProfile?' selected':'')+'>'+esc(n)+(n===activeProfile?tr('bootSuffix'):'')+'</option>';
+  });
+  sel.innerHTML=h;
+  document.getElementById('prof-del-btn').disabled=(curProfile==='Default');
+  document.getElementById('prof-active-btn').disabled=(curProfile===activeProfile);
+}
+function loadProfileConfigs(name){
+  if(name==='Default'){
+    curBtnConfigs=(S.button_configs||[]).slice();
+    renderButtons();
+    return Promise.resolve();
+  }
+  return apiFetch('/api/profile/'+encodeURIComponent(name)).then(function(d){
+    curBtnConfigs=(d&&d.button_configs)||[];
+    renderButtons();
+  });
+}
+function onProfileSelect(){
+  var sel=document.getElementById('prof-sel');
+  if(dirty&&!confirm(tr('profDiscard'))){
+    sel.value=curProfile;return;
+  }
+  curProfile=sel.value;
+  renderProfileBar();
+  loadProfileConfigs(curProfile).then(function(){setDirty(false);}).catch(function(e){toast(tr('profLoadFail',e.message),'err');});
+}
+function createProfile(){
+  var name=prompt(tr('profPrompt'));
+  if(name===null)return;
+  name=name.trim();
+  if(!/^[A-Za-z0-9_-]{1,24}$/.test(name)||name==='Default'){
+    toast(tr('profBadName'),'err');return;
+  }
+  if(PROFILES.indexOf(name)>=0){toast(tr('profExists',name),'warn');return;}
+  var copy=getCurrentBtnConfigs();
+  apiFetch('/api/profile/'+encodeURIComponent(name),{method:'POST',body:JSON.stringify({button_configs:copy})}).then(function(d){
+    if(!d||d.status!=='ok')throw new Error('fail');
+    curProfile=name;
+    toast(tr('profCreated',name),'ok');
+    loadAll(true);
+  }).catch(function(e){toast(tr('profCreateFail',e.message),'err');});
+}
+function setActiveProfileUI(){
+  apiFetch('/api/profile_active',{method:'POST',body:JSON.stringify({name:curProfile})}).then(function(d){
+    if(!d||d.status!=='ok')throw new Error('fail');
+    activeProfile=curProfile;
+    renderProfileBar();
+    toast(tr('profSetOk',curProfile),'ok');
+  }).catch(function(e){toast(tr('profSetFail',e.message),'err');});
+}
+function deleteProfileUI(){
+  if(curProfile==='Default')return;
+  if(!confirm(tr('profDelConfirm',curProfile)))return;
+  var delName=curProfile;
+  apiFetch('/api/profile/'+encodeURIComponent(delName),{method:'DELETE'}).then(function(d){
+    if(!d||d.status!=='ok')throw new Error('fail');
+    curProfile='Default';
+    toast(tr('profDelOk',delName),'ok');
+    loadAll(false);
+  }).catch(function(e){toast(tr('profDelFail',e.message),'err');});
+}
+function togglePinTest(){pinTestTimer?stopPinTest():startPinTest();}
+function startPinTest(){
+  var btn=document.getElementById('pin-test-btn');
+  btn.textContent=tr('pinTesting');btn.classList.add('btn-ok-on');
+  toast(tr('pinTestHint'),'ok');
+  var poll=function(){
+    apiFetch('/api/pins').then(function(d){
+      var arr=(d&&d.pressed)||[];
+      for(var i=0;i<curBtnConfigs.length;i++){
+        var row=document.getElementById('brow'+i);
+        if(row)row.classList.toggle('is-pressed',!!arr[i]);
+      }
+    }).catch(function(){});
+  };
+  poll();
+  pinTestTimer=setInterval(poll,220);
+}
+function stopPinTest(){
+  if(pinTestTimer){clearInterval(pinTestTimer);pinTestTimer=null;}
+  var btn=document.getElementById('pin-test-btn');
+  if(btn){btn.textContent=tr('pinTest');btn.classList.remove('btn-ok-on');}
+  document.querySelectorAll('.brow.is-pressed').forEach(function(r){r.classList.remove('is-pressed');});
+}
+function buildMacroOptions(cur,forHold){
   var builtins=M.filter(function(n){return n!=='DISABLED'&&n!=='CUSTOM';});
-  var h='<optgroup label="基础">';
-  h+='<option value="DISABLED"'+(cur==='DISABLED'?' selected':'')+'>DISABLED (禁用)</option>';
-  h+='<option value="CUSTOM"'+(cur==='CUSTOM'?' selected':'')+'>CUSTOM (本键独立自定义)</option>';
+  var h='<optgroup label="'+esc(tr('grpBase'))+'">';
+  h+='<option value="DISABLED"'+(cur==='DISABLED'?' selected':'')+'>'+esc(tr(forHold?'optDisHold':'optDis'))+'</option>';
+  if(!forHold)h+='<option value="CUSTOM"'+(cur==='CUSTOM'?' selected':'')+'>'+esc(tr('optCustom'))+'</option>';
   h+='</optgroup>';
   if(CM.length){
-    h+='<optgroup label="我的自定义方案 (可多键共用)">';
+    h+='<optgroup label="'+esc(tr('grpUser'))+'">';
     CM.forEach(function(n){
       var v='USER:'+n;
       h+='<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>★ '+esc(n)+'</option>';
     });
     h+='</optgroup>';
   }
-  h+='<optgroup label="内置宏">';
+  h+='<optgroup label="'+esc(tr('grpBuiltIn'))+'">';
   builtins.forEach(function(n){
     h+='<option value="'+esc(n)+'"'+(cur===n?' selected':'')+'>'+esc(n)+'</option>';
   });
   h+='</optgroup>';
   return h;
 }
+function toggleHoldRow(i){
+  var el=document.getElementById('hrow'+i);
+  if(el)el.classList.toggle('show');
+}
 function renderButtons(){
-  var list=S.button_configs||[], h='';
+  var list=curBtnConfigs||[], h='';
   document.getElementById('cnt-btns').textContent=list.length;
   list.forEach(function(c,i){
     var isTrig=TRIG.indexOf(i)>=0;
+    var hm=c.hold_macro||'DISABLED';
+    var hasHold=(hm&&hm!=='DISABLED');
     var badge='';
-    if(isTrig)badge+='<span class="badge b-trig">触发键</span>';
+    if(isTrig)badge+='<span class="badge b-trig">'+esc(tr('bdgTrig'))+'</span>';
     if(c.macro&&c.macro.indexOf('USER:')===0){
-      badge+=' <span class="badge b-user">共享方案</span>';
+      badge+='<span class="badge b-user">'+esc(tr('bdgShared'))+'</span>';
     }else if(c.macro==='CUSTOM'&&c.custom_events&&c.custom_events.custom_events){
-      badge+=' <span class="badge b-cust">'+c.custom_events.custom_events.length+' 条事件</span>';
+      badge+='<span class="badge b-cust">'+esc(tr('bdgSteps',c.custom_events.custom_events.length))+'</span>';
     }
-    h+='<div class="brow" id="brow'+i+'">';
-    h+='<div class="bidx"><span class="num">按键 '+(i+1)+'</span><div>'+badge+'</div></div>';
-    h+='<div class="pin-box"><label>GPIO</label><input id="p'+i+'" type="number" min="0" max="39" value="'+c.pin+'" oninput="onPinInput()"></div>';
-    h+='<div class="macro-cell"><select id="m'+i+'" onchange="onMacroChange('+i+')">'+buildMacroOptions(c.macro)+'</select><span class="pin-note" id="pn'+i+'"></span></div>';
-    h+='<button class="btn btn-acc btn-sm" id="e'+i+'" onclick="gotoEditor('+i+')">✎ 编辑宏</button>';
-    h+='</div>';
+    if(hasHold)badge+='<span class="badge b-trig" title="'+esc(tr('bdgHoldTitle'))+'">'+esc(tr('bdgHold'))+'</span>';
+    h+='<div class="brow'+(isTrig?' is-trig':'')+'" id="brow'+i+'"><div class="brow-main">';
+    h+='<div class="bidx"><span class="bnum kcap" title="'+esc(tr('btnTitle',i+1))+'">'+(i+1)+'</span>'+badge+'</div>';
+    h+='<div class="pin-field"><span class="pin-pfx">IO</span><input id="p'+i+'" type="number" min="0" max="39" value="'+c.pin+'" oninput="onPinInput()"></div>';
+    h+='<select id="m'+i+'" onchange="onMacroChange('+i+')">'+buildMacroOptions(c.macro,false)+'</select>';
+    h+='<span class="brow-act"><button class="btn btn-sm" type="button" onclick="toggleHoldRow('+i+')" title="'+esc(tr('holdBtnTitle'))+'">'+esc(tr('holdBtn'))+'</button><button class="btn btn-acc btn-sm" id="e'+i+'" onclick="gotoEditor('+i+')">'+esc(tr('editBtn'))+'</button></span>';
+    h+='</div><div class="hold-row'+(hasHold?' show':'')+'" id="hrow'+i+'"><label>'+esc(tr('holdLbl'))+'</label><select id="hm'+i+'" onchange="setDirty(true)">'+buildMacroOptions(hm,true)+'</select></div><div class="pin-note" id="pn'+i+'"></div></div>';
   });
   document.getElementById('btns').innerHTML=h;
   for(var i=0;i<list.length;i++)updateEditBtn(i);
@@ -309,7 +782,7 @@ function renderPresets(){
   var box=document.getElementById('preset-list');
   document.getElementById('cnt-presets').textContent=PRESETS.length;
   if(!PRESETS.length){
-    box.innerHTML='<div class="empty">还没有保存的自定义方案。<br>点击右上角「+ 新建方案」，或在任意按键的宏编辑器中录制后点「另存为方案」。</div>';
+    box.innerHTML='<div class="empty"><svg class="em-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>'+esc(tr('presetEmpty')).replace(/\n/g,'<br>')+'</div>';
     return;
   }
   var usage={};
@@ -324,11 +797,11 @@ function renderPresets(){
   PRESETS.forEach(function(p){
     var u=usage[p.name]||[];
     h+='<div class="pcard">';
-    h+='<div class="pcard-top"><span class="pname">★ '+esc(p.name)+'</span><span class="pill">'+p.count+' 条事件</span></div>';
-    h+='<div class="pmeta"><span>模式: '+esc(modeLabel(p))+'</span><span>松开取消: '+(p.cancel?'是':'否')+'</span></div>';
-    h+='<div class="pused">'+(u.length?('已绑定: '+u.map(function(n){return '<span>按键 '+n+'</span>';}).join('')):'暂未绑定按键')+'</div>';
-    h+='<div class="pact"><button class="btn btn-acc btn-sm" onclick="editPreset(\''+esc(p.name)+'\')">✎ 编辑 / 录制</button>';
-    h+='<button class="btn btn-dan btn-sm" onclick="delPreset(\''+esc(p.name)+'\')">删除</button></div>';
+    h+='<div class="pcard-top"><span class="pname">★ '+esc(p.name)+'</span><span class="pill">'+esc(tr('evCount',p.count))+'</span></div>';
+    h+='<div class="pmeta"><span>'+esc(modeLabel(p))+'</span><span>'+esc(tr('cancelRel',tr(p.cancel?'on':'off')))+'</span></div>';
+    h+='<div class="pused">'+(u.length?(esc(tr('usedBy'))+u.map(function(n){return '<span>'+esc(tr('btnShort',n))+'</span>';}).join('')):esc(tr('unused')))+'</div>';
+    h+='<div class="pact"><button class="btn btn-acc btn-sm" onclick="editPreset(\''+esc(p.name)+'\')">'+esc(tr('editRec'))+'</button>';
+    h+='<button class="btn btn-dan btn-sm" onclick="delPreset(\''+esc(p.name)+'\')">'+esc(tr('del'))+'</button></div>';
     h+='</div>';
   });
   h+='</div>';
@@ -336,42 +809,77 @@ function renderPresets(){
 }
 function renderSystem(){
   renderTriggerChips();
+  renderProfSwitchChips();
+  document.getElementById('blename').value=S.ble_name||'ble_keyboard_mouse';
   document.getElementById('longpress').value=S.long_press_ms;
+  document.getElementById('debounce').value=(S.debounce_ms!==undefined)?S.debounce_ms:15;
+  document.getElementById('taphold').value=(S.tap_hold_ms!==undefined)?S.tap_hold_ms:400;
+  document.getElementById('idlesleep').value=(S.idle_sleep_min!==undefined)?S.idle_sleep_min:0;
   document.getElementById('webhost').value=S.web_host||'0.0.0.0';
   document.getElementById('webport').value=S.web_port||80;
   document.getElementById('gndinfo').value=(S.gnd_pins||[]).join(', ');
   document.getElementById('wifissid').value=S.wifi_ssid||'';
   document.getElementById('wifipw').value=S.wifi_password||'';
-  ['longpress','webhost','webport','wifissid','wifipw'].forEach(function(id){
+  document.getElementById('apssid').value=S.ap_ssid||'BLEKey-Setup';
+  document.getElementById('appw').value=S.ap_password||'';
+  ['blename','longpress','debounce','taphold','idlesleep','webhost','webport','wifissid','wifipw','apssid','appw'].forEach(function(id){
     document.getElementById(id).oninput=function(){setDirty(true);};
   });
+}
+function renderProfSwitchChips(){
+  var n=(S.button_configs||[]).length, h='';
+  for(var i=0;i<n;i++){
+    var on=PSWITCH.indexOf(i)>=0;
+    h+='<span class="chip'+(on?' on':'')+'" onclick="toggleProfSwitch('+i+')">'+esc(tr('chipLbl',i+1,i))+'</span>';
+  }
+  document.getElementById('prof-switch-chips').innerHTML=h;
+  document.getElementById('prof-switch-summary').textContent=PSWITCH.length
+    ?tr('profSwCur',PSWITCH.map(function(i){return tr('btnShort',i+1);}).join(' + '))
+    :tr('profSwNone');
+}
+function toggleProfSwitch(i){
+  var p=PSWITCH.indexOf(i);
+  if(p>=0)PSWITCH.splice(p,1); else PSWITCH.push(i);
+  PSWITCH.sort(function(a,b){return a-b;});
+  renderProfSwitchChips();
+  setDirty(true);
+}
+function clearBleBond(){
+  if(!confirm(tr('bleClearConfirm')))return;
+  apiFetch('/api/ble/clear_bond',{method:'POST'}).then(function(d){
+    if(!d||d.status!=='ok')throw new Error('fail');
+    toast(tr(d.cleared?'bleCleared':'bleNone'),'ok');
+  }).catch(function(e){toast(tr('bleClearFail',e.message),'err');});
 }
 function renderTriggerChips(){
   var n=(S.button_configs||[]).length, h='';
   for(var i=0;i<n;i++){
     var on=TRIG.indexOf(i)>=0;
-    h+='<span class="chip'+(on?' on':'')+'" onclick="toggleTrig('+i+')">按键 '+(i+1)+' (索引 '+i+')</span>';
+    h+='<span class="chip'+(on?' on':'')+'" onclick="toggleTrig('+i+')">'+esc(tr('chipLbl',i+1,i))+'</span>';
   }
   document.getElementById('trigger-chips').innerHTML=h;
   document.getElementById('trigger-summary').textContent=TRIG.length
-    ?('当前触发组合：'+TRIG.map(function(i){return '按键 '+(i+1);}).join(' + ')+'（索引 '+TRIG.join(',')+'）')
-    :'⚠ 请至少选择 1 个触发键，否则无法进入/退出配置模式！';
+    ?tr('trigCur',TRIG.map(function(i){return tr('btnShort',i+1);}).join(' + '),TRIG.join(','))
+    :tr('trigNone');
 }
 function toggleTrig(i){
   var p=TRIG.indexOf(i);
   if(p>=0)TRIG.splice(p,1); else TRIG.push(i);
   TRIG.sort(function(a,b){return a-b;});
   renderTriggerChips();
-  // 同步刷新按键列表中的“触发键”徽章而不丢已编辑表单值
   (S.button_configs||[]).forEach(function(_,k){
     var row=document.getElementById('brow'+k);
     if(!row)return;
-    var wrap=row.querySelector('.bidx > div');
+    var on=TRIG.indexOf(k)>=0;
+    row.classList.toggle('is-trig',on);
+    var wrap=row.querySelector('.bidx');
     if(!wrap)return;
     var old=wrap.querySelector('.b-trig');
-    var on=TRIG.indexOf(k)>=0;
-    if(on&&!old){var sp=document.createElement('span');sp.className='badge b-trig';sp.textContent='触发键';wrap.prepend(sp);}
-    else if(!on&&old)old.remove();
+    if(on&&!old){
+      var sp=document.createElement('span');sp.className='badge b-trig';sp.textContent=tr('bdgTrig');
+      var num=wrap.querySelector('.bnum');
+      if(num&&num.nextSibling)wrap.insertBefore(sp,num.nextSibling);else wrap.appendChild(sp);
+    }else if(!on&&old)old.remove();
   });
   setDirty(true);
 }
@@ -380,13 +888,15 @@ function updateEditBtn(i){
   if(!sel||!btn)return;
   var dis=sel.value==='DISABLED';
   btn.disabled=dis;
-  btn.title=dis?'请先为按键启用宏':'编辑或录制宏';
+  btn.title=tr(dis?'editTipDis':'editTipEn');
+  var row=document.getElementById('brow'+i);
+  if(row)row.classList.toggle('is-off',dis);
 }
 function onMacroChange(i){updateEditBtn(i);setDirty(true);}
 function onPinInput(){checkPinsLive();setDirty(true);}
 function isUInt(v){return /^\d+$/.test(String(v).trim());}
 function checkPinsLive(){
-  var n=(S.button_configs||[]).length;
+  var n=(curBtnConfigs||[]).length;
   var gnds=S.gnd_pins||[];
   var counts={}, vals=[];
   for(var i=0;i<n;i++){
@@ -398,107 +908,213 @@ function checkPinsLive(){
   for(var i=0;i<n;i++){
     var inp=document.getElementById('p'+i), note=document.getElementById('pn'+i), row=document.getElementById('brow'+i);
     var v=vals[i], err='', warn='';
-    if(!isUInt(v)){err='无效引脚号';}
+    if(!isUInt(v)){err=tr('pinInvalid');}
     else{
       var num=+v;
-      if(num<0||num>39)err='ESP32 GPIO 范围为 0-39';
-      else if(FORBIDDEN_PINS.indexOf(num)>=0)err='GPIO '+num+' 为内部 Flash 引脚，禁止使用';
-      else if(gnds.indexOf(num)>=0)err='GPIO '+num+' 与 GND 引脚冲突';
-      else if(counts[num]>1)err='GPIO '+num+' 与其他按键重复';
-      else if(INPUT_ONLY_PINS.indexOf(num)>=0)warn='警告：GPIO '+num+' 无内部上拉电阻，需外接上拉';
-      else if(num===2)warn='提示：GPIO 2 为板载 LED 引脚';
+      if(num<0||num>39)err=tr('pinRange');
+      else if(FORBIDDEN_PINS.indexOf(num)>=0)err=tr('pinFlash',num);
+      else if(gnds.indexOf(num)>=0)err=tr('pinGnd',num);
+      else if(counts[num]>1)err=tr('pinDup',num);
+      else if(INPUT_ONLY_PINS.indexOf(num)>=0)warn=tr('pinNoPull',num);
+      else if(num===2)warn=tr('pinLed');
     }
     inp.classList.toggle('bad',!!err);
     inp.classList.toggle('warn',!err&&!!warn);
     row.classList.toggle('has-err',!!err);
     row.classList.toggle('has-warn',!err&&!!warn);
     note.textContent=err||warn;
+    note.classList.toggle('show',!!(err||warn));
     note.classList.toggle('err',!!err);
-    if(err&&!firstErr)firstErr='按键 '+(i+1)+': '+err;
+    if(err&&!firstErr)firstErr=tr('btnErrPrefix',i+1,err);
   }
   return firstErr;
+}
+function checkRange(id,min,max,label){
+  var el=document.getElementById(id), v=el.value.trim();
+  var ok=isUInt(v)&&+v>=min&&+v<=max;
+  el.classList.toggle('bad',!ok);
+  if(!ok){switchTab('system');toast(tr('rangeErr',label,min,max),'err');return false;}
+  return true;
 }
 function validate(){
   var pe=checkPinsLive();
   if(pe){switchTab('buttons');toast(pe,'err');return false;}
-  if(!TRIG.length){switchTab('system');toast('请至少选择 1 个触发键','err');return false;}
-  var lp=document.getElementById('longpress'), lv=lp.value.trim();
-  var lok=isUInt(lv)&&+lv>=300&&+lv<=30000;
-  lp.classList.toggle('bad',!lok);
-  if(!lok){switchTab('system');toast('触发长按时长需在 300-30000 ms 之间','err');return false;}
-  var wp=document.getElementById('webport'), wv=wp.value.trim();
-  var wok=isUInt(wv)&&+wv>=1&&+wv<=65535;
-  wp.classList.toggle('bad',!wok);
-  if(!wok){switchTab('system');toast('Web 端口需在 1-65535 之间','err');return false;}
+  if(!TRIG.length){switchTab('system');toast(tr('needTrig'),'err');return false;}
+  var bn=document.getElementById('blename'), bnv=bn.value.trim();
+  var bok=bnv.length>=1&&bnv.length<=20;
+  bn.classList.toggle('bad',!bok);
+  if(!bok){switchTab('system');toast(tr('badBleName'),'err');return false;}
+  if(!checkRange('longpress',300,30000,tr('fLongPress')))return false;
+  if(!checkRange('debounce',5,50,tr('fDebounce')))return false;
+  if(!checkRange('taphold',150,3000,tr('fTapHold')))return false;
+  if(!checkRange('idlesleep',0,1440,tr('fIdleSleep')))return false;
+  if(!checkRange('webport',1,65535,tr('fWebPort')))return false;
+  var appw=document.getElementById('appw').value;
+  var apOk=(appw.length===0||appw.length>=8);
+  document.getElementById('appw').classList.toggle('bad',!apOk);
+  if(!apOk){switchTab('system');toast(tr('badApPw'),'err');return false;}
   return true;
 }
-function getCfg(){
-  var a=[], n=(S.button_configs||[]).length;
+function getCurrentBtnConfigs(){
+  var a=[], n=(curBtnConfigs||[]).length;
   for(var i=0;i<n;i++){
-    a.push({pin:+document.getElementById('p'+i).value,macro:document.getElementById('m'+i).value,custom_events:null});
+    var hmEl=document.getElementById('hm'+i);
+    a.push({
+      pin:+document.getElementById('p'+i).value,
+      macro:document.getElementById('m'+i).value,
+      hold_macro:hmEl?hmEl.value:'DISABLED',
+      custom_events:null
+    });
+  }
+  return a;
+}
+function getCfg(){
+  var curBtns=getCurrentBtnConfigs();
+  var baseBtns;
+  if(curProfile==='Default'){
+    baseBtns=curBtns;
+  }else{
+    baseBtns=(S.button_configs||[]).map(function(c,i){
+      return {pin:curBtns[i]?curBtns[i].pin:c.pin,macro:c.macro,hold_macro:c.hold_macro||'DISABLED',custom_events:null};
+    });
   }
   return {
-    button_configs:a,
+    button_configs:baseBtns,
     trigger_pins:TRIG.slice(),
+    profile_switch_pins:PSWITCH.slice(),
+    active_profile:activeProfile,
+    ble_name:document.getElementById('blename').value.trim()||'ble_keyboard_mouse',
     long_press_ms:+document.getElementById('longpress').value,
+    debounce_ms:+document.getElementById('debounce').value,
+    tap_hold_ms:+document.getElementById('taphold').value,
+    idle_sleep_min:+document.getElementById('idlesleep').value,
     web_host:document.getElementById('webhost').value.trim()||'0.0.0.0',
     web_port:+document.getElementById('webport').value,
     wifi_ssid:document.getElementById('wifissid').value,
-    wifi_password:document.getElementById('wifipw').value
+    wifi_password:document.getElementById('wifipw').value,
+    ap_ssid:document.getElementById('apssid').value.trim()||'BLEKey-Setup',
+    ap_password:document.getElementById('appw').value
   };
 }
 function gotoEditor(i){
-  if(dirty&&!confirm('当前页面有未保存的修改，确定先离开吗？'))return;
-  location.href='/editor?index='+i;
+  if(dirty&&!confirm(tr('leaveConfirm')))return;
+  location.href='/editor?index='+i+'&profile='+encodeURIComponent(curProfile);
+}
+function exportBackup(){
+  toast(tr('packing'),'');
+  var bk={version:3,exported_at:new Date().toISOString(),settings:null,custom_macros:{},profiles:{}};
+  apiFetch('/api/settings').then(function(d){
+    bk.settings=d.settings;
+    var p=Promise.resolve();
+    (d.custom_macros||[]).forEach(function(n){
+      p=p.then(function(){return apiFetch('/api/custom_macro/'+encodeURIComponent(n)).then(function(m){bk.custom_macros[n]=m;});});
+    });
+    (d.profiles||[]).forEach(function(n){
+      if(n==='Default')return;
+      p=p.then(function(){return apiFetch('/api/profile/'+encodeURIComponent(n)).then(function(pf){bk.profiles[n]=pf.button_configs;});});
+    });
+    return p;
+  }).then(function(){
+    var blob=new Blob([JSON.stringify(bk,null,2)],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='blekey-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    a.click();
+    toast(tr('exported'),'ok');
+  }).catch(function(e){toast(tr('exportFail',e.message),'err');});
+}
+function importBackup(inp){
+  var f=inp.files&&inp.files[0];inp.value='';
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var bk;
+    try{bk=JSON.parse(r.result);}catch(e){toast(tr('badJson'),'err');return;}
+    if(!bk||!bk.settings||!Array.isArray(bk.settings.button_configs)){
+      toast(tr('badBackup'),'err');return;
+    }
+    if(!confirm(tr('importConfirm')))return;
+    setBusy(true);
+    toast(tr('importing'),'');
+    var p=Promise.resolve();
+    var cms=bk.custom_macros||{};
+    Object.keys(cms).forEach(function(n){
+      p=p.then(function(){return apiFetch('/api/custom_macro/'+encodeURIComponent(n),{method:'POST',body:JSON.stringify(cms[n])});});
+    });
+    var pfs=bk.profiles||{};
+    Object.keys(pfs).forEach(function(n){
+      if(n==='Default')return;
+      p=p.then(function(){return apiFetch('/api/profile/'+encodeURIComponent(n),{method:'POST',body:JSON.stringify({button_configs:pfs[n]})});});
+    });
+    p.then(function(){
+      return apiFetch('/api/settings',{method:'POST',body:JSON.stringify(bk.settings)});
+    }).then(function(){
+      toast(tr('imported'),'ok');
+      setDirty(false);loadAll(false);
+    }).catch(function(e){toast(tr('importFail',e.message),'err');})
+    .then(function(){setBusy(false);});
+  };
+  r.readAsText(f);
 }
 function newPreset(){
-  if(dirty&&!confirm('当前页面有未保存的修改，确定先离开吗？'))return;
+  if(dirty&&!confirm(tr('leaveConfirm')))return;
   location.href='/editor?preset=__new__';
 }
 function editPreset(name){
-  if(dirty&&!confirm('当前页面有未保存的修改，确定先离开吗？'))return;
+  if(dirty&&!confirm(tr('leaveConfirm')))return;
   location.href='/editor?preset='+encodeURIComponent(name);
 }
 function delPreset(name){
   var used=[];
-  (S.button_configs||[]).forEach(function(c,i){if(c.macro==='USER:'+name)used.push('按键 '+(i+1));});
-  var tip='确定删除自定义方案「'+name+'」吗？';
-  if(used.length)tip+='\n注意：'+used.join('、')+' 正在使用该方案，删除后将自动变为 DISABLED。';
+  (S.button_configs||[]).forEach(function(c,i){if(c.macro==='USER:'+name)used.push(tr('btnShort',i+1));});
+  var tip=tr('delPresetConfirm',name);
+  if(used.length)tip+=tr('delPresetUsed',used.join(', '));
   if(!confirm(tip))return;
   apiFetch('/api/custom_macro/'+encodeURIComponent(name),{method:'DELETE'}).then(function(d){
-    if(!d||d.status!=='ok')throw new Error('删除失败');
-    toast('已删除方案 '+name,'ok');
-    loadAll();
-  }).catch(function(e){toast('删除失败: '+e.message,'err');});
+    if(!d||d.status!=='ok')throw new Error('fail');
+    toast(tr('delPresetOk',name),'ok');
+    loadAll(true);
+  }).catch(function(e){toast(tr('delPresetFail',e.message),'err');});
 }
 function togglePw(){
   var pw=document.getElementById('wifipw'), btn=document.getElementById('pwbtn');
   pw.type=(pw.type==='password')?'text':'password';
-  btn.textContent=(pw.type==='password')?'显示':'隐藏';
+  btn.textContent=tr(pw.type==='password'?'show':'hide');
+}
+function saveAllData(){
+  var p=Promise.resolve();
+  if(curProfile!=='Default'){
+    p=apiFetch('/api/profile/'+encodeURIComponent(curProfile),{
+      method:'POST',body:JSON.stringify({button_configs:getCurrentBtnConfigs()})
+    });
+  }
+  return p.then(function(){
+    return apiFetch('/api/settings',{method:'POST',body:JSON.stringify(getCfg())});
+  });
 }
 function save(){
   if(!validate())return;
   setBusy(true);
-  apiFetch('/api/settings',{method:'POST',body:JSON.stringify(getCfg())}).then(function(d){
-    if(!d||d.status!=='ok')throw new Error('设备拒绝保存');
-    toast('设置已保存（重启后生效）','ok');
+  saveAllData().then(function(d){
+    if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
+    toast(tr('savedOk'),'ok');
     setDirty(false);
-    loadAll();
-  }).catch(function(e){toast('保存失败: '+e.message,'err');})
+    loadAll(true);
+  }).catch(function(e){toast(tr('saveFail',e.message),'err');})
   .then(function(){setBusy(false);});
 }
 function reboot(){
   if(!validate())return;
   setBusy(true);
-  apiFetch('/api/settings',{method:'POST',body:JSON.stringify(getCfg())}).then(function(d){
+  saveAllData().then(function(d){
     if(!d||d.status!=='ok')throw new Error('save');
     setDirty(false);
-    toast('已保存，设备重启中…','ok');
+    toast(tr('rebooting'),'ok');
     return apiFetch('/api/reboot',{method:'POST'},true).catch(function(){});
   }).then(function(){pollDevice();})
   .catch(function(e){
-    if(e&&e.message==='save')toast('保存失败，已取消重启','err');
-    else toast('出错: '+(e&&e.message),'err');
+    if(e&&e.message==='save')toast(tr('saveCancelReboot'),'err');
+    else toast(tr('errPrefix',e&&e.message),'err');
     setBusy(false);
   });
 }
@@ -506,14 +1122,14 @@ function pollDevice(){
   var start=Date.now();
   var iv=setInterval(function(){
     apiFetch('/api/settings',{},true).then(function(){
-      clearInterval(iv);toast('设备已重新上线，正在刷新…','ok');
+      clearInterval(iv);toast(tr('backOnline'),'ok');
       setTimeout(function(){location.reload();},800);
     }).catch(function(){
-      if(Date.now()-start>60000){clearInterval(iv);toast('60秒未连回设备，请确认设备处于配置模式后手动刷新','warn');setBusy(false);}
+      if(Date.now()-start>60000){clearInterval(iv);toast(tr('pollTimeout'),'warn');setBusy(false);}
     });
   },2000);
 }
-window.onbeforeunload=function(){if(dirty)return '有未保存的修改';};
+window.onbeforeunload=function(){if(dirty)return tr('unloadWarn');};
 loadAll();
 </script>
 </body>

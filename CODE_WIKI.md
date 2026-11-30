@@ -1,4 +1,6 @@
-# BLEKey-8Bit 项目 Code Wiki
+# BLEKey-8Bit 项目 Code Wiki (v3.0)
+
+> **版本**：v3.0 · **作者**：NMB
 
 ## 目录
 
@@ -56,9 +58,11 @@ blekey-8bit/
 ├── macros.py            # HID 事件模型、预设宏注册表、自定义宏转换
 ├── settings.py          # 默认配置、JSON 存储（原子写入 + 损坏备份）
 ├── wifi_manager.py      # WiFi 连接管理
-├── web_config.py        # Web 服务器 + API 路由
-├── web_config.html      # Web 配置页面（独立 HTML 文件）
-├── macro_editor.html    # 宏编辑器页面（独立 HTML 文件）
+├── web_config.py        # Web 服务器 + REST API 路由
+├── web_config.html      # Web 配置控制台（v3.0，中英双语 + 亮暗双色）
+├── macro_editor.html    # 在线宏编辑器（v3.0，录制/文本转宏，中英双语 + 亮暗双色）
+├── user_macros/         # 可复用自定义方案目录（运行时生成，不跟踪 Git）
+├── profiles/            # 多图层键位配置目录（运行时生成，不跟踪 Git）
 ├── settings.json        # 运行时生成的配置文件（自动创建）
 ├── ble_hid_key.py       # BLE 配对密钥（自动生成）
 ├── boot.py              # MicroPython 启动引导文件
@@ -995,3 +999,45 @@ print("Sending:", modifier, keycode, pressed)
 | 密钥持久化 | 支持 | 不支持 |
 | 连接超时 | 无 | 300s 后休眠 |
 | 垃圾回收 | 每 500ms | 无 |
+
+---
+
+## 11. v3.0 架构与 API 升级说明
+
+> 作者：NMB · 保持对旧版 `settings.json` 与 `CUSTOM` 宏的完全向下兼容。
+
+### 11.1 模块升级摘要
+
+- **`settings.py`**：
+  - 新增 `ble_name`、`debounce_ms`、`tap_hold_ms`、`idle_sleep_min`、`profile_switch_pins`、`active_profile`、`ap_ssid`、`ap_password` 与每按键 `hold_macro` 字段，读取旧配置时自动在内存补齐默认值。
+  - 新增可复用自定义方案库（`user_macros/<name>.json`）与多套按键图层（`profiles/<name>.json`）的原子写入与 CRUD，并严格校验 `[A-Za-z0-9_-]{1,24}` 防止路径遍历；新增 `clear_ble_bonding()` 删除 `ble_hid_key.py`。
+- **`macros.py`**：
+  - `KeyMacro` 新增 `jitter`（`jitter_ms` 0–500ms 随机延迟抖动），通过 `_mk_macro` 兼容所有内置宏定义与 `parse_custom_macro()` / `custom_macro_to_dict()`。
+- **`wifi_manager.py`**：
+  - `connect_wifi_async(..., fallback_ap=True)` 在未配置 SSID 或 STA 连接超时时自动启动 `AP_IF` 兜底热点（默认 `BLEKey-Setup`，IP `192.168.4.1`），并新增 `get_active_network()` 返回 `(ip, mode)`。
+- **`main.py`**：
+  - `MyHID` 升级为 **6-Key Rollover (6KRO)** 键鼠报文状态机：维护 6 字节活跃按键数组与独立修饰键/鼠标键位掩码，支持多键并发按住与独立释放，并兼容 `(0, 0, False)` 全释放。
+  - 支持单键 **Tap / Hold 双功能**（`hold_macro` + `tap_hold_ms`）、**Profile 物理组合键热切换**（LED 快闪次数反馈当前图层）、**_jittered() 随机延迟抖动**、可调去抖 `debounce_ms`，以及 `idle_sleep_min` 空闲降频省电（160MHz → 80MHz，任意按键瞬间恢复）。
+  - 配置模式使用 `ble_disabled` 标记确保关闭 BLE 后无论正常或异常退出均安全重启。
+
+### 11.2 Web API 接口清单 (`web_config.py`)
+
+| 路由 | 方法 | 说明 |
+|------|------|------|
+| `/` | GET | 返回 `web_config.html`（含 `Cache-Control: no-cache`） |
+| `/editor` | GET | 返回 `macro_editor.html` |
+| `/api/settings` | GET / POST | 读写全局设置、宏列表、自定义方案名、图层列表与网络模式 |
+| `/api/button/<idx>` | POST | 单键保存（支持 `profile` 与 `hold_macro`） |
+| `/api/custom_macros` | GET | 逐个读取并返回全部自定义方案摘要 |
+| `/api/custom_macro/<name>` | GET / POST / DELETE | 管理独立自定义方案（支持 `bind_button` / `bind_profile`；删除时清理引用） |
+| `/api/profiles` | GET | 返回图层列表与当前默认启动图层 |
+| `/api/profile/<name>` | GET / POST / DELETE | 读写或删除 `profiles/<name>.json` |
+| `/api/profile_active` | POST | 设置默认启动图层 |
+| `/api/pins` | GET | 读取 `BUTTON_PINS` 实时电平（`{"pressed": [0/1, ...]}`） |
+| `/api/ble/clear_bond` | POST | 清除蓝牙配对密钥文件 |
+| `/api/reboot` | POST | 设置 `PENDING_REBOOT` 并在响应发出后复位 |
+
+### 11.3 前端双主题与中英双语架构
+
+- **无闪烁主题与语言引导**：`web_config.html` 与 `macro_editor.html` 在 `<head>` 顶部同步读取 `localStorage` 中的 `blekey_theme`（`light`/`dark`）与 `blekey_lang`（`zh`/`en`），两页共用同一套偏好记忆。
+- **零外部依赖纯前端特性**：内置浏览器键盘 + 鼠标点击/滚轮录制器、ASCII 文本转按键宏生成器、全量配置 JSON 导出与逐条安全恢复导入。

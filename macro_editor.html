@@ -4,108 +4,158 @@
 <meta charset="utf-8">
 <title>BLEKey 宏编辑器</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t=localStorage.getItem('blekey_theme');if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.dataset.theme=t;var l=localStorage.getItem('blekey_lang');if(!l)l=(navigator.language||'zh').toLowerCase().indexOf('zh')===0?'zh':'en';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;})();</script>
 <style>
 :root{
-  --bg:#0b0f14;--card:#131a22;--card2:#18222d;--bd:#263241;--bd2:#34465a;
-  --txt:#e6edf3;--mut:#8b9bb0;--acc:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--pur:#a78bfa;
+  --bg:#0c1017;--bg-glow:radial-gradient(900px 420px at 15% -10%,rgba(56,189,248,.08),transparent 65%),radial-gradient(700px 360px at 90% -15%,rgba(167,139,250,.07),transparent 60%);
+  --surf:#131923;--surf2:#18202d;--inp:#0e141e;--bd:#232f42;--bd2:#34455f;
+  --txt:#e6edf6;--mut:#8899b0;--mut2:#64758d;
+  --acc:#60a5fa;--acc-bg:rgba(96,165,250,.12);--acc-bd:rgba(96,165,250,.32);
+  --ok:#34d399;--ok-fg:#042016;--ok-bg:rgba(52,211,153,.13);--ok-bd:rgba(52,211,153,.35);
+  --pur:#c084fc;--pur-bg:rgba(192,132,252,.12);--pur-bd:rgba(192,132,252,.32);
+  --teal:#2dd4bf;
+  --warn:#fbbf24;--warn-bg:rgba(251,191,36,.12);--warn-bd:rgba(251,191,36,.34);
+  --err:#f87171;--err-bg:rgba(248,113,113,.12);--err-bd:rgba(248,113,113,.38);--rec-surf:#1d1419;
+  --sh:0 6px 24px rgba(0,0,0,.26);--sh-sm:0 2px 8px rgba(0,0,0,.18);--toast-bg:#182232;
+  --surf-a:rgba(19,25,35,.82);
+}
+[data-theme=light]{
+  --bg:#f3f5f9;--bg-glow:radial-gradient(900px 420px at 15% -10%,rgba(37,99,235,.06),transparent 65%),radial-gradient(700px 360px at 90% -15%,rgba(124,58,237,.05),transparent 60%);
+  --surf:#ffffff;--surf2:#f8fafc;--inp:#ffffff;--bd:#e2e8f0;--bd2:#cbd5e1;
+  --txt:#0f172a;--mut:#64748b;--mut2:#94a3b8;
+  --acc:#2563eb;--acc-bg:rgba(37,99,235,.08);--acc-bd:rgba(37,99,235,.26);
+  --ok:#059669;--ok-fg:#ffffff;--ok-bg:rgba(5,150,105,.1);--ok-bd:rgba(5,150,105,.28);
+  --pur:#7c3aed;--pur-bg:rgba(124,58,237,.08);--pur-bd:rgba(124,58,237,.25);
+  --teal:#0d9488;
+  --warn:#d97706;--warn-bg:rgba(217,119,6,.1);--warn-bd:rgba(217,119,6,.3);
+  --err:#dc2626;--err-bg:rgba(220,38,38,.08);--err-bd:rgba(220,38,38,.3);--rec-surf:#fff5f5;
+  --sh:0 4px 20px rgba(15,23,42,.06);--sh-sm:0 1px 4px rgba(15,23,42,.05);--toast-bg:#ffffff;
+  --surf-a:rgba(255,255,255,.86);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.5}
-.wrap{max-width:860px;margin:0 auto;padding:16px 16px 48px}
-.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:var(--bg-glow);background-repeat:no-repeat;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13.5px;line-height:1.5;transition:background-color .2s,color .2s}
+.wrap{max-width:960px;margin:0 auto;padding:22px 20px 56px}
+.topbar{position:sticky;top:12px;z-index:20;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--surf-a);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:14px;padding:13px 18px;margin-bottom:16px;box-shadow:var(--sh)}
 .title-grp{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.title-grp h1{margin:0;font-size:17px;font-weight:600}
-.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11px;background:var(--card2);border:1px solid var(--bd);color:var(--mut)}
-.pill.acc{color:var(--acc);border-color:#38bdf844}
-.pill.pur{color:var(--pur);border-color:#a78bfa44}
-.pill.warn{color:var(--warn);border-color:#f59e0b55;display:none}
+.title-grp h1{margin:0;font-size:16.5px;font-weight:650;letter-spacing:-.2px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:500;background:var(--surf2);border:1px solid var(--bd);color:var(--mut)}
+.pill.acc{color:var(--acc);background:var(--acc-bg);border-color:var(--acc-bd)}
+.pill.pur{color:var(--pur);background:var(--pur-bg);border-color:var(--pur-bd)}
+.pill.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-bd);display:none}
 .pill.warn.show{display:inline-flex}
-.btn{border:1px solid var(--bd);border-radius:8px;padding:7px 13px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.15s;color:var(--txt);background:var(--card2)}
-.btn:hover:not([disabled]){border-color:var(--bd2);filter:brightness(1.08)}
+.btn{height:34px;border:1px solid var(--bd);border-radius:8px;padding:0 13px;font-size:12.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s;color:var(--txt);background:var(--surf2);white-space:nowrap}
+.btn:hover:not([disabled]){border-color:var(--bd2);transform:translateY(-0.5px)}
+.btn:active:not([disabled]){transform:translateY(0)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-.btn-pri{background:var(--ok);color:#04160a;border-color:transparent;font-weight:600}
-.btn-acc{background:#38bdf81f;color:var(--acc);border-color:#38bdf855}
-.btn-pur{background:#a78bfa22;color:var(--pur);border-color:#a78bfa55}
-.btn-dan{background:#ef444422;color:#fca5a5;border-color:#ef444466}
-.btn-rec{background:#ef4444;color:#fff;border-color:transparent;font-weight:600}
-.btn-sm{padding:5px 10px;font-size:12px;border-radius:7px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:15px 16px;margin-bottom:14px}
-.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.card-hd h2{margin:0;font-size:15px;font-weight:600}
+.btn-pri{background:var(--ok);color:var(--ok-fg);border-color:transparent;font-weight:600}
+.btn-pri:hover:not([disabled]){filter:brightness(1.06)}
+.btn-acc{background:var(--acc-bg);color:var(--acc);border-color:var(--acc-bd)}
+.btn-pur{background:var(--pur-bg);color:var(--pur);border-color:var(--pur-bd)}
+.btn-dan{background:var(--err-bg);color:var(--err);border-color:var(--err-bd)}
+.btn-rec{background:var(--err);color:#fff;border-color:transparent;font-weight:600}
+.btn-rec:hover:not([disabled]){filter:brightness(1.08)}
+.btn-sm{height:30px;padding:0 11px;font-size:12px;border-radius:7px}
+.btn-icon{width:34px;padding:0;font-size:15px}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.card-hd h2{margin:0;font-size:14.5px;font-weight:650;letter-spacing:-.1px}
 .hint{font-size:12px;color:var(--mut)}
 input[type=text],input[type=number],select{
-  padding:6px 8px;background:#0d131a;border:1px solid var(--bd);color:var(--txt);border-radius:7px;font-size:13px;outline:none
+  height:34px;padding:0 10px;background-color:var(--inp);border:1px solid var(--bd);color:var(--txt);border-radius:8px;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s
 }
-input:focus,select:focus{border-color:var(--acc)}
-input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238899b0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:12px}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 2px var(--err-bg)}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.bar select{flex:1;min-width:170px}
-.rec-card{border-color:#38bdf833;transition:.2s}
-.rec-card.recording{border-color:var(--err);box-shadow:0 0 0 1px #ef444466,0 0 24px #ef44441f;background:#1a1216}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);display:inline-block}
+.bar select{flex:1;min-width:190px}
+.rec-card{border-color:var(--acc-bd);transition:border-color .2s,background-color .2s,box-shadow .2s}
+.rec-card.recording{border-color:var(--err-bd);box-shadow:0 0 0 1px var(--err-bd),var(--sh);background:var(--rec-surf)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut2);display:inline-block;flex-shrink:0}
 .recording .dot{background:var(--err);animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.85)}}
-.rec-opts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
-.opt{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);cursor:pointer}
-.opt input[type=number]{width:66px;padding:4px 6px;font-size:12px}
-.meter{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:12px;color:var(--mut)}
-.pbar{width:96px;height:6px;background:#0d131a;border-radius:99px;overflow:hidden;border:1px solid var(--bd)}
+.rec-opts{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
+.opt{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.opt input[type=number]{width:70px;height:28px;padding:0 7px;font-size:12px;border-radius:7px}
+.opt input[type=radio],.opt input[type=checkbox]{accent-color:var(--acc);margin:0}
+.meter{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pbar{width:104px;height:7px;background:var(--inp);border-radius:99px;overflow:hidden;border:1px solid var(--bd)}
 .pbar i{display:block;height:100%;width:0;background:var(--acc);transition:.2s}
 .pbar i.warn{background:var(--warn)}
 .pbar i.err{background:var(--err)}
-.live-key{font-size:12px;color:#fca5a5;font-weight:500;min-height:18px;margin-top:6px;display:none}
+.live-key{font-size:12.5px;color:var(--err);font-weight:500;min-height:20px;margin-top:8px;display:none}
 .recording .live-key{display:block}
-.ev-list{display:flex;flex-direction:column;gap:6px}
-.event-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 9px;background:var(--card2);border:1px solid var(--bd);border-radius:9px;border-left:3px solid var(--acc)}
+.mouse-pad{display:none;margin-top:10px;padding:14px;border-radius:10px;border:1.5px dashed var(--err-bd);background:var(--inp);text-align:center;font-size:12.5px;color:var(--mut);cursor:crosshair;user-select:none;transition:.15s}
+.recording .mouse-pad{display:block}
+.mouse-pad:hover{border-color:var(--err);color:var(--txt)}
+.txt-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:var(--surf2);border:1px solid var(--bd);border-radius:10px;margin-bottom:12px}
+.txt-bar input[type=text]{flex:1;min-width:170px;height:30px;font-size:12px}
+.txt-bar input[type=number]{width:68px;height:30px;font-size:12px}
+.ev-list{display:flex;flex-direction:column;gap:7px}
+.event-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:7px 10px;background:var(--surf2);border:1px solid var(--bd);border-radius:9px;border-left:3px solid var(--acc);transition:border-color .15s}
+.event-row:hover{border-color:var(--bd2)}
 .event-row[data-type=mouse]{border-left-color:var(--pur)}
-.event-row[data-type=move]{border-left-color:#14b8a6}
+.event-row[data-type=move]{border-left-color:var(--teal)}
 .event-row[data-type=wheel]{border-left-color:var(--warn)}
-.event-row[data-type=delay]{border-left-color:var(--mut)}
-.ev-num{font-size:11px;color:var(--mut);min-width:20px;text-align:right;font-variant-numeric:tabular-nums}
-.event-row select,.event-row input{padding:4px 6px;font-size:12px}
-.event-row .evt-type{width:76px}
-.event-row .evt-delay{width:68px}
-.event-row .evt-action{width:74px}
-.event-row .evt-mod-select{width:110px}
-.event-row .evt-mod-hidden,.event-row .evt-key-hidden{width:56px}
-.event-row .evt-key-select{width:96px}
-.event-row .evt-button{width:78px}
-.event-row .evt-x,.event-row .evt-y,.event-row .evt-delta{width:62px}
-.evt-params{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+.event-row[data-type=delay]{border-left-color:var(--mut2)}
+.ev-num{font-size:11px;color:var(--mut2);min-width:20px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.event-row select,.event-row input{height:30px;padding:0 7px;font-size:12px;border-radius:7px}
+.event-row select{padding-right:22px;background-position:right 6px center;background-size:10px}
+.event-row .evt-type{width:78px}
+.delay-wrap{position:relative;width:88px;display:inline-flex;align-items:center}
+.delay-wrap .evt-delay{width:100%;padding:0 28px 0 7px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.delay-wrap .evt-delay::-webkit-outer-spin-button,.delay-wrap .evt-delay::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.delay-unit{position:absolute;right:8px;z-index:1;font-size:10.5px;color:var(--mut2);pointer-events:none}
+.event-row .evt-action{width:76px}
+.event-row .evt-mod-select{width:114px}
+.event-row .evt-mod-hidden,.event-row .evt-key-hidden{width:60px;font-family:ui-monospace,monospace}
+.event-row .evt-key-select{width:102px}
+.event-row .evt-button{width:82px}
+.event-row .evt-x,.event-row .evt-y,.event-row .evt-delta{width:70px;font-variant-numeric:tabular-nums}
+.evt-params{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
 .row-act{display:inline-flex;gap:4px;margin-left:auto}
-.icbtn{padding:3px 7px;background:#0d131a;border:1px solid var(--bd);color:var(--mut);border-radius:6px;cursor:pointer;font-size:12px;line-height:1.3}
+.icbtn{width:28px;height:28px;padding:0;background:var(--inp);border:1px solid var(--bd);color:var(--mut);border-radius:7px;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
 .icbtn:hover:not([disabled]){color:var(--txt);border-color:var(--bd2)}
 .icbtn[disabled]{opacity:.3;cursor:not-allowed}
-.icbtn.del{color:#fca5a5;border-color:#ef444455;background:#ef444418}
-.icbtn.del:hover{background:#ef444433}
-.empty{text-align:center;padding:24px;color:var(--mut);border:1px dashed var(--bd);border-radius:9px;font-size:13px}
-.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-.mcard{padding:9px 10px;border-radius:9px;border:1px solid var(--bd);background:#0d131a;cursor:pointer;transition:.15s}
+.icbtn.del{color:var(--err);border-color:var(--err-bd);background:var(--err-bg)}
+.icbtn.del:hover{filter:brightness(1.1)}
+.empty{text-align:center;padding:28px 16px;color:var(--mut);border:1px dashed var(--bd2);border-radius:10px;font-size:13px;background:var(--surf2)}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.mcard{padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--surf2);cursor:pointer;transition:all .15s}
 .mcard:hover{border-color:var(--bd2)}
-.mcard.on{border-color:var(--acc);background:#38bdf818}
-.mcard b{display:block;font-size:13px;margin-bottom:2px}
-.mcard span{font-size:11px;color:var(--mut);display:block;line-height:1.35}
-.sgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
-.sfield{display:flex;flex-direction:column;gap:4px}
-.sfield label{font-size:12px;color:var(--mut)}
-.chk{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;padding-top:16px}
-.chk input{width:16px;height:16px;accent-color:var(--acc)}
+.mcard.on{border-color:var(--acc-bd);background:var(--acc-bg);box-shadow:inset 0 0 0 1px var(--acc-bd)}
+.mcard b{display:block;font-size:13px;margin-bottom:3px}
+.mcard.on b{color:var(--acc)}
+.mcard span{font-size:11.5px;color:var(--mut);display:block;line-height:1.4}
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:end}
+.sfield{display:flex;flex-direction:column;gap:5px}
+.sfield label{font-size:12px;font-weight:500;color:var(--mut)}
+.chk{height:34px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--acc);margin:0}
 .save-panel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.preset-save-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}
-.preset-save-box input[type=text]{width:200px}
-.banner{padding:9px 12px;border-radius:9px;font-size:12px;margin-bottom:12px;background:#38bdf816;border:1px solid #38bdf844;color:#bae6fd;display:none}
+.preset-save-box{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}
+.preset-save-box input[type=text]{width:220px}
+.banner{padding:10px 14px;border-radius:10px;font-size:12.5px;margin-bottom:14px;background:var(--acc-bg);border:1px solid var(--acc-bd);color:var(--acc);display:none}
 .banner.show{display:block}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
-  padding:10px 16px;border-radius:9px;font-size:13px;font-weight:500;z-index:99;transition:.2s;max-width:90vw;border:1px solid var(--bd);background:#18222d;color:var(--txt);box-shadow:0 8px 24px #0008}
+.btn:focus-visible,.icbtn:focus-visible,.mcard:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.foot{text-align:center;font-size:11.5px;color:var(--mut2);margin-top:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:500;z-index:99;transition:all .2s;max-width:90vw;
+  border:1px solid var(--bd2);background:var(--toast-bg);color:var(--txt);box-shadow:var(--sh)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#toast.ok{border-color:#22c55e88;background:#0f291a;color:#86efac}
-#toast.err{border-color:#ef444488;background:#2b1114;color:#fca5a5}
-#toast.warn{border-color:#f59e0b88;background:#2b200e;color:#fde68a}
-@media(max-width:680px){
+#toast.ok{border-color:var(--ok-bd);color:var(--ok)}
+#toast.err{border-color:var(--err-bd);color:var(--err)}
+#toast.warn{border-color:var(--warn-bd);color:var(--warn)}
+#toast.ok::before{content:'✓';font-weight:700}
+#toast.err::before{content:'✕';font-weight:700}
+#toast.warn::before{content:'!';font-weight:700}
+@media(max-width:720px){
+  .wrap{padding:14px 12px 44px}
+  .card{padding:14px}
   .modes{grid-template-columns:1fr 1fr}
   .sgrid{grid-template-columns:1fr}
-  .chk{padding-top:4px}
+  .chk{height:auto;padding-top:2px}
   .meter{margin-left:0}
+  .preset-save-box input[type=text]{width:100%}
 }
 </style>
 </head>
@@ -113,12 +163,15 @@ input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
 <div class="wrap">
   <header class="topbar">
     <div class="title-grp">
-      <button class="btn btn-sm" onclick="goBack()">← 返回</button>
-      <h1 id="page-title">宏编辑器</h1>
+      <button class="btn btn-sm" onclick="goBack()" data-i18n="backBtn">← 返回</button>
+      <h1 id="page-title" data-i18n="pageTitle">宏编辑器</h1>
+      <span class="pill">v3.0</span>
       <span class="pill acc" id="target-pill">加载中...</span>
-      <span class="pill warn" id="dirty-pill">● 未保存</span>
+      <span class="pill warn" id="dirty-pill" data-i18n="dirty">● 未保存</span>
     </div>
     <div class="bar">
+      <button class="btn btn-sm" id="lang-btn" type="button" onclick="toggleLang()" style="height:34px;min-width:44px;font-weight:600" title="Switch Language">EN</button>
+      <button class="btn btn-icon" id="theme-btn" type="button" onclick="toggleTheme()" title="切换亮/暗色主题">☀</button>
       <button class="btn btn-pri" id="btn-save-top" onclick="primarySave()">保存</button>
     </div>
   </header>
@@ -127,12 +180,14 @@ input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
 
   <div class="card">
     <div class="card-hd">
-      <h2>从方案库 / 内置宏载入</h2>
-      <span class="hint">可将任意已保存的自定义方案或内置宏载入下方进行复用与微调</span>
+      <div>
+        <h2 data-i18n="loadCardTitle">从方案库 / 内置宏载入</h2>
+        <div class="hint" data-i18n="loadCardHint">可将任意已保存的自定义方案或内置宏载入下方进行复用与微调</div>
+      </div>
     </div>
     <div class="bar">
       <select id="load-select"><option value="">-- 选择要载入的方案 --</option></select>
-      <button class="btn btn-acc btn-sm" onclick="loadFromSelect()">载入到编辑器</button>
+      <button class="btn btn-acc" onclick="loadFromSelect()" data-i18n="loadToEditor">载入到编辑器</button>
     </div>
   </div>
 
@@ -140,83 +195,275 @@ input.bad,select.bad{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}
     <div class="card-hd" style="margin-bottom:4px">
       <div class="bar">
         <span class="dot"></span>
-        <h2>按键录制</h2>
-        <span class="hint">在浏览器中直接按键盘录制宏序列（零 ESP32 算力开销）</span>
+        <h2 data-i18n="recTitle">按键录制</h2>
+        <span class="hint" data-i18n="recSubHint">在浏览器中直接按键盘录制宏序列（零 ESP32 算力开销）</span>
       </div>
       <button class="btn btn-rec btn-sm" id="rec-btn" onclick="toggleRecord()">⏺ 开始录制</button>
     </div>
-    <div class="live-key" id="live-key">正在监听键盘输入… 请直接按下要录制的按键或组合键，完成后点击「停止录制」按钮。</div>
+    <div class="live-key" id="live-key"></div>
+    <div class="mouse-pad" id="mouse-pad" data-i18n="mousePad">🖱 鼠标录制区：在此区域内点击左/中/右键或滚动滚轮，即可录制成鼠标事件（不录移动轨迹）</div>
     <div class="rec-opts">
-      <label class="opt"><input type="radio" name="rec-time" value="real" checked> 真实间隔</label>
-      <label class="opt"><input type="radio" name="rec-time" value="fixed"> 固定间隔 <input type="number" id="rec-fixed-ms" value="30" min="10" max="5000"> ms</label>
-      <label class="opt"><input type="checkbox" id="rec-replace"> 开始录制时清空现有事件</label>
+      <label class="opt"><input type="radio" name="rec-time" value="real" checked> <span data-i18n="recReal">真实间隔</span></label>
+      <label class="opt"><input type="radio" name="rec-time" value="fixed"> <span data-i18n="recFixed">固定间隔</span> <input type="number" id="rec-fixed-ms" value="30" min="10" max="5000"> ms</label>
+      <label class="opt"><input type="checkbox" id="rec-replace"> <span data-i18n="recReplace">开始录制时清空现有事件</span></label>
       <div class="meter">
-        <span id="meter-txt">0 / 60 条 · 0 B</span>
+        <span id="meter-txt">0 / 60 · 0 B</span>
         <div class="pbar"><i id="meter-bar"></i></div>
       </div>
     </div>
-    <div class="hint" style="margin-top:8px">提示：支持组合键（如 Ctrl+C / Shift+A）与单按修饰键；系统级快捷键（如 Win、Alt+Tab、Ctrl+W）可能被浏览器拦截，录完可手动微调。</div>
+    <div class="hint" style="margin-top:8px" data-i18n="recTip">提示：支持组合键（如 Ctrl+C / Shift+A）、单按修饰键及鼠标点击/滚轮；系统级快捷键（如 Win、Alt+Tab、Ctrl+W）可能被浏览器拦截，录完可手动微调。</div>
   </div>
 
   <div class="card">
     <div class="card-hd">
       <div>
-        <h2>事件序列</h2>
-        <span class="hint">延迟(ms)表示「发送该事件后等待的时间」（固件最小步长 10ms）</span>
+        <h2 data-i18n="evTitle">事件序列</h2>
+        <div class="hint" data-i18n="evHint">延迟(ms)表示「发送该事件后等待的时间」（固件最小步长 10ms）</div>
       </div>
       <div class="bar">
-        <button class="btn btn-acc btn-sm" onclick="addEvent();markDirty()">+ 添加事件</button>
-        <button class="btn btn-dan btn-sm" onclick="clearAllEvents()">清空全部</button>
+        <button class="btn btn-acc btn-sm" onclick="addEvent();markDirty()" data-i18n="addEv">+ 添加事件</button>
+        <button class="btn btn-dan btn-sm" onclick="clearAllEvents()" data-i18n="clearAll">清空全部</button>
       </div>
+    </div>
+    <div class="txt-bar">
+      <span style="font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap" data-i18n="txtLbl">⌨ 文本转宏:</span>
+      <input type="text" id="txt-macro-in" maxlength="28" data-i18n-ph="phTxt" placeholder="输入英文/数字/符号，如 git status">
+      <label class="opt"><span data-i18n="txtGap">间隔</span> <input type="number" id="txt-macro-ms" value="20" min="10" max="500"> ms</label>
+      <label class="opt"><input type="checkbox" id="txt-macro-enter"> <span data-i18n="txtEnter">末尾加回车</span></label>
+      <button class="btn btn-acc btn-sm" type="button" onclick="generateTextMacro()" data-i18n="txtGen">生成序列</button>
     </div>
     <div class="ev-list" id="events"></div>
   </div>
 
   <div class="card">
     <div class="card-hd">
-      <h2>触发行为设置</h2>
-      <span class="hint">点选下方快捷模式，或手动微调参数</span>
+      <div>
+        <h2 data-i18n="trigTitle">触发行为设置</h2>
+        <div class="hint" data-i18n="trigHint">点选下方快捷模式，或手动微调参数</div>
+      </div>
     </div>
     <div class="modes">
-      <div class="mcard" id="mode-once" onclick="pickMode('once')"><b>单次触发</b><span>按下后执行一次完整序列</span></div>
-      <div class="mcard" id="mode-toggle" onclick="pickMode('toggle')"><b>开关循环</b><span>按一次开启连发，再按停止</span></div>
-      <div class="mcard" id="mode-hold" onclick="pickMode('hold')"><b>长按执行</b><span>按住执行，松开立即停止</span></div>
-      <div class="mcard" id="mode-holdauto" onclick="pickMode('holdauto')"><b>长按连发</b><span>按住时按间隔循环，松开停</span></div>
+      <div class="mcard" id="mode-once" onclick="pickMode('once')"><b data-i18n="mOnce">单次触发</b><span data-i18n="mOnceD">按下后执行一次完整序列</span></div>
+      <div class="mcard" id="mode-toggle" onclick="pickMode('toggle')"><b data-i18n="mToggle">开关循环</b><span data-i18n="mToggleD">按一次开启连发，再按停止</span></div>
+      <div class="mcard" id="mode-hold" onclick="pickMode('hold')"><b data-i18n="mHold">长按执行</b><span data-i18n="mHoldD">按住执行，松开立即停止</span></div>
+      <div class="mcard" id="mode-holdauto" onclick="pickMode('holdauto')"><b data-i18n="mHoldAuto">长按连发</b><span data-i18n="mHoldAutoD">按住时按间隔循环，松开停</span></div>
     </div>
     <div class="sgrid">
       <div class="sfield">
-        <label>循环间隔 Auto Interval (ms, 0=关闭)</label>
+        <label data-i18n="lblAutoInt">循环间隔 Auto Interval (ms, 0=关闭)</label>
         <input id="auto_interval" type="number" min="0" max="60000" value="0">
       </div>
-      <label class="chk"><input id="long_press" type="checkbox"> 长按模式 (Long Press)</label>
-      <label class="chk"><input id="cancel" type="checkbox" checked> 松开时中断 (Cancel on Release)</label>
+      <div class="sfield">
+        <label data-i18n="lblJitter">随机延迟抖动 Jitter (±ms, 0–500)</label>
+        <input id="jitter_ms" type="number" min="0" max="500" value="0">
+      </div>
+      <label class="chk"><input id="long_press" type="checkbox"> <span data-i18n="lblLongPress">长按模式 (Long Press)</span></label>
+      <label class="chk"><input id="cancel" type="checkbox" checked> <span data-i18n="lblCancel">松开时中断 (Cancel on Release)</span></label>
     </div>
   </div>
 
   <div class="card">
-    <div class="card-hd"><h2>保存与方案复用</h2></div>
+    <div class="card-hd"><h2 data-i18n="saveTitle">保存与方案复用</h2></div>
     <div class="save-panel">
       <div class="bar">
         <button class="btn btn-pri" id="btn-save-main" onclick="primarySave()">保存到当前按键</button>
-        <button class="btn" onclick="goBack()">返回控制台</button>
+        <button class="btn" onclick="goBack()" data-i18n="backConsole">返回控制台</button>
       </div>
       <span class="hint" id="save-hint">保存为本按键独立 CUSTOM 宏，不影响其他按键</span>
     </div>
 
     <div class="preset-save-box" id="preset-save-box">
-      <span style="font-size:13px;font-weight:500;color:var(--pur)">★ 另存为共享方案：</span>
-      <input type="text" id="preset-name" maxlength="24" placeholder="英文/数字/_/- 如 SKILL_1">
-      <label class="opt" id="bind-wrap"><input type="checkbox" id="bind-after-save" checked> 同时绑定到当前按键</label>
-      <button class="btn btn-pur btn-sm" id="btn-save-preset" onclick="saveAsPreset()">保存为可复用方案</button>
+      <span style="font-size:13px;font-weight:600;color:var(--pur)" data-i18n="savePresetLbl">★ 另存为共享方案：</span>
+      <input type="text" id="preset-name" maxlength="24" data-i18n-ph="phPresetName" placeholder="英文/数字/_/- 如 SKILL_1">
+      <label class="opt" id="bind-wrap"><input type="checkbox" id="bind-after-save" checked> <span data-i18n="bindCur">同时绑定到当前按键</span></label>
+      <button class="btn btn-pur" id="btn-save-preset" onclick="saveAsPreset()" data-i18n="savePresetBtn">保存为可复用方案</button>
     </div>
   </div>
+  <div class="foot" data-i18n="footer">BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB</div>
 </div>
 <div id="toast"></div>
 
 <script>
+var LANG=document.documentElement.dataset.lang||'zh';
+var I18N={
+  zh:{
+    docTitle:'BLEKey v3.0 宏编辑器',backBtn:'← 返回',pageTitle:'宏编辑器',dirty:'● 未保存',
+    loadCardTitle:'从方案库 / 内置宏载入',loadCardHint:'可将任意已保存的自定义方案或内置宏载入下方进行复用与微调',
+    loadToEditor:'载入到编辑器',loadPlaceholder:'-- 选择要载入的自定义方案或内置宏 --',grpUser:'我的自定义方案',grpBuiltIn:'内置宏',
+    recTitle:'按键录制',recSubHint:'在浏览器中直接按键盘录制宏序列（零 ESP32 算力开销）',
+    recStart:'⏺ 开始录制',recStop:'⏹ 停止录制',
+    mousePad:'🖱 鼠标录制区：在此区域内点击左/中/右键或滚动滚轮，即可录制成鼠标事件（不录移动轨迹）',
+    recReal:'真实间隔',recFixed:'固定间隔',recReplace:'开始录制时清空现有事件',
+    recTip:'提示：支持组合键（如 Ctrl+C / Shift+A）、单按修饰键及鼠标点击/滚轮；系统级快捷键（如 Win、Alt+Tab、Ctrl+W）可能被浏览器拦截，录完可手动微调。',
+    evTitle:'事件序列',evHint:'延迟(ms)表示「发送该事件后等待的时间」（固件最小步长 10ms）',
+    addEv:'+ 添加事件',clearAll:'清空全部',
+    txtLbl:'⌨ 文本转宏:',phTxt:'输入英文/数字/符号，如 git status',txtGap:'间隔',txtEnter:'末尾加回车',txtGen:'生成序列',
+    trigTitle:'触发行为设置',trigHint:'点选下方快捷模式，或手动微调参数',
+    mOnce:'单次触发',mOnceD:'按下后执行一次完整序列',mToggle:'开关循环',mToggleD:'按一次开启连发，再按停止',
+    mHold:'长按执行',mHoldD:'按住执行，松开立即停止',mHoldAuto:'长按连发',mHoldAutoD:'按住时按间隔循环，松开停',
+    lblAutoInt:'循环间隔 Auto Interval (ms, 0=关闭)',lblJitter:'随机延迟抖动 Jitter (±ms, 0–500)',
+    lblLongPress:'长按模式 (Long Press)',lblCancel:'松开时中断 (Cancel on Release)',
+    saveTitle:'保存与方案复用',saveToBtn:'保存到当前按键',savePresetOnly:'保存方案',saveShort:'保存',
+    backConsole:'返回控制台',saveHintBtn:'保存为本按键独立 CUSTOM 宏，不影响其他按键',
+    saveHintPreset:'保存后可在主控制台「按键映射」中分配给任意多个按键',
+    savePresetLbl:'★ 另存为共享方案：',phPresetName:'英文/数字/_/- 如 SKILL_1',
+    bindCur:'同时绑定到当前按键',savePresetBtn:'保存为可复用方案',
+    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB',
+    themeToLight:'切换为亮色主题',themeToDark:'切换为暗色主题',
+    leaveConfirm:'有未保存的修改，确定离开吗？',reqTimeout:'请求超时',
+    pickFirst:'请先选择一个方案',loadConfirm:'载入方案将覆盖当前编辑器中的事件列表，确定吗？',
+    loadedOk:'已载入方案 {0}',loadFail:'载入失败: {0}',
+    editPresetTitle:'编辑共享方案',newPresetTitle:'新建共享方案',newPresetPill:'新方案',
+    badBtnIdx:'按键编号无效',btnPill:'{0}按键 {1} · GPIO {2} · {3}',
+    bannerUser:'该按键当前绑定了共享方案「{0}」。点击「保存为可复用方案」可同步更新所有使用该方案的按键；点击「保存到当前按键」则仅转为本按键独立的 CUSTOM 宏。',
+    bannerBuiltin:'当前载入的是内置宏「{0}」，直接保存到按键后会转为 CUSTOM；也可以「另存为共享方案」供其他按键复用。',
+    initFail:'加载失败: {0}',clearConfirm:'确定清空当前所有事件吗？',
+    emptyHint:'暂无事件：点击上方「⏺ 开始录制」直接按键盘录制，或点「+ 添加事件」手动编辑。',
+    delayTitle:'执行后等待毫秒数',up:'上移',down:'下移',dup:'复制一行',del:'删除',wheelPh:'滚轮',
+    maxEvWarn:'最多支持 {0} 条事件',recMaxWarn:'已达最大事件数上限 ({0})，请先清理部分事件',
+    recLiveInit:'🔴 录制中… 请直接按键盘按键，或在下方区域点击鼠标/滚动滚轮（点击「停止录制」结束）',
+    recMouseDown:'🔴 已录制鼠标按下: {0}',recMouseUp:'🔴 已录制鼠标松开: {0}',
+    recWheel:'🔴 已录制滚轮: {0}',wheelUp:'向上',wheelDown:'向下',
+    txtEmpty:'请先输入要转换的文本',txtNonAscii:'不支持非 ASCII 字符: {0}',
+    txtOverflow:'生成后总事件数 ({0}) 超过上限 {1}，请缩短文本或先清空',txtDone:'已生成 {0} 条按键事件',
+    recLimitStop:'已达安全容量上限，已自动停止录制',
+    recModHold:'🔴 按住修饰键: {0}',recUnmapped:'⚠ 未映射按键: {0}（可录完后手动输入 0x..）',
+    recKeyDown:'🔴 已录制按下: {0}{1}',recModTap:'🔴 已录制修饰键: Mod 0x{0}',recKeyUp:'🔴 已录制松开: {0}',
+    errDelay:'延迟需在 0–60000 ms 之间',errModHex:'自定义 Modifier 需为十六进制字节(如 0x01)',
+    errKeyHex:'自定义 Keycode 需为十六进制字节(如 0x04)',errMove:'鼠标移动 X/Y 需在 -127 到 127 之间',
+    errWheel:'滚轮 Delta 需在 -127 到 127 之间',errAutoInt:'循环间隔需在 0–60000 ms 之间',
+    errJitter:'随机抖动需在 0–500 ms 之间',errMaxEv:'事件数量不能超过 {0} 条',
+    errMaxBytes:'宏数据体积超过 {0} 字节上限，请精简事件',
+    meterFmt:'{0} / {1} 条 · {2} B',
+    saveReject:'设备拒绝保存',savedBtnOk:'已保存到按键 {0}（重启生效）',saveFail:'保存失败: {0}',
+    badPresetName:'方案名需为 1–24 位字母、数字、下划线或短横线',
+    presetSaved:'共享方案「{0}」已保存',
+    presetBoundBanner:'已保存共享方案「{0}」并绑定到按键 {1}，其他按键也可在控制台直接选用！',
+    presetBoundOk:'方案「{0}」已保存并绑定到按键 {1}',presetLibOk:'方案「{0}」已保存到方案库',
+    savePresetFail:'保存方案失败: {0}',unloadWarn:'有未保存的修改'
+  },
+  en:{
+    docTitle:'BLEKey v3.0 Macro Editor',backBtn:'← Back',pageTitle:'Macro Editor',dirty:'● Unsaved',
+    loadCardTitle:'Load from Presets / Built-ins',loadCardHint:'Load any saved custom preset or built-in macro to reuse or tweak',
+    loadToEditor:'Load into Editor',loadPlaceholder:'-- Select a preset or built-in macro --',grpUser:'My Custom Presets',grpBuiltIn:'Built-in Macros',
+    recTitle:'Macro Recorder',recSubHint:'Record keyboard & mouse actions directly in browser (zero ESP32 CPU cost)',
+    recStart:'⏺ Start Recording',recStop:'⏹ Stop Recording',
+    mousePad:'🖱 Mouse Capture Pad: Click Left/Middle/Right or scroll wheel here to record mouse events',
+    recReal:'Real Timing',recFixed:'Fixed Delay',recReplace:'Clear existing events when starting',
+    recTip:'Supports combos (Ctrl+C / Shift+A), standalone modifiers, and mouse clicks/wheel. OS-level shortcuts (Win, Alt+Tab, Ctrl+W) may be intercepted by browser.',
+    evTitle:'Event Sequence',evHint:'Delay (ms) is the wait time AFTER sending the event (minimum step 10ms)',
+    addEv:'+ Add Event',clearAll:'Clear All',
+    txtLbl:'⌨ Text to Macro:',phTxt:'Type ASCII text, e.g. git status',txtGap:'Gap',txtEnter:'Append Enter',txtGen:'Generate',
+    trigTitle:'Trigger Behavior',trigHint:'Pick a quick mode below or fine-tune parameters manually',
+    mOnce:'Single Shot',mOnceD:'Run sequence once per press',mToggle:'Toggle Repeat',mToggleD:'Press to start loop, press to stop',
+    mHold:'Hold Macro',mHoldD:'Run while held, stop on release',mHoldAuto:'Hold Repeat',mHoldAutoD:'Repeat at interval while held',
+    lblAutoInt:'Auto Interval (ms, 0=off)',lblJitter:'Random Jitter (±ms, 0–500)',
+    lblLongPress:'Long Press Mode',lblCancel:'Cancel on Release',
+    saveTitle:'Save & Reuse',saveToBtn:'Save to Button',savePresetOnly:'Save Preset',saveShort:'Save',
+    backConsole:'Back to Console',saveHintBtn:'Saves as a button-specific CUSTOM macro without affecting other buttons',
+    saveHintPreset:'Once saved, assign to any buttons in the Console',
+    savePresetLbl:'★ Save as Shared Preset:',phPresetName:'Letters/digits/_/- e.g. SKILL_1',
+    bindCur:'Also bind to current button',savePresetBtn:'Save Reusable Preset',
+    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID Macro Keypad · Author: NMB',
+    themeToLight:'Switch to Light Theme',themeToDark:'Switch to Dark Theme',
+    leaveConfirm:'You have unsaved changes. Leave anyway?',reqTimeout:'Request timeout',
+    pickFirst:'Please select a preset first',loadConfirm:'Loading a preset will replace current events. Continue?',
+    loadedOk:'Loaded preset {0}',loadFail:'Load failed: {0}',
+    editPresetTitle:'Edit Shared Preset',newPresetTitle:'New Shared Preset',newPresetPill:'New Preset',
+    badBtnIdx:'Invalid button index',btnPill:'{0}Btn {1} · GPIO {2} · {3}',
+    bannerUser:'This button is bound to shared preset "{0}". Click "Save Reusable Preset" to update all buttons using it, or "Save to Button" to detach as button-only CUSTOM.',
+    bannerBuiltin:'Loaded built-in macro "{0}". Saving to button converts it to CUSTOM, or save as a Shared Preset to reuse across buttons.',
+    initFail:'Load failed: {0}',clearConfirm:'Clear all events in editor?',
+    emptyHint:'No events yet: click "⏺ Start Recording" above or "+ Add Event" to build manually.',
+    delayTitle:'Wait ms after event',up:'Move Up',down:'Move Down',dup:'Duplicate',del:'Delete',wheelPh:'wheel',
+    maxEvWarn:'Up to {0} events supported',recMaxWarn:'Event limit ({0}) reached; remove some events first',
+    recLiveInit:'🔴 Recording… Press keys on keyboard or click/scroll in the mouse pad below (click Stop when done)',
+    recMouseDown:'🔴 Recorded mouse down: {0}',recMouseUp:'🔴 Recorded mouse up: {0}',
+    recWheel:'🔴 Recorded wheel: {0}',wheelUp:'Up',wheelDown:'Down',
+    txtEmpty:'Enter text to convert first',txtNonAscii:'Non-ASCII character not supported: {0}',
+    txtOverflow:'Total events ({0}) exceed limit {1}; shorten text or clear first',txtDone:'Generated {0} key events',
+    recLimitStop:'Capacity limit reached; recording stopped automatically',
+    recModHold:'🔴 Holding modifier: {0}',recUnmapped:'⚠ Unmapped key: {0} (enter 0x.. manually later)',
+    recKeyDown:'🔴 Recorded down: {0}{1}',recModTap:'🔴 Recorded modifier: Mod 0x{0}',recKeyUp:'🔴 Recorded up: {0}',
+    errDelay:'Delay must be between 0 and 60000 ms',errModHex:'Custom Modifier must be a hex byte (e.g. 0x01)',
+    errKeyHex:'Custom Keycode must be a hex byte (e.g. 0x04)',errMove:'Mouse move X/Y must be between -127 and 127',
+    errWheel:'Wheel delta must be between -127 and 127',errAutoInt:'Auto Interval must be between 0 and 60000 ms',
+    errJitter:'Jitter must be between 0 and 500 ms',errMaxEv:'Event count cannot exceed {0}',
+    errMaxBytes:'Payload exceeds {0} bytes limit; reduce events',
+    meterFmt:'{0} / {1} ev · {2} B',
+    saveReject:'Save rejected by device',savedBtnOk:'Saved to Button {0} (reboot to apply)',saveFail:'Save failed: {0}',
+    badPresetName:'Preset name must be 1–24 letters, digits, _ or -',
+    presetSaved:'Shared preset "{0}" saved',
+    presetBoundBanner:'Saved shared preset "{0}" and bound to Button {1}; other buttons can also select it in Console!',
+    presetBoundOk:'Saved preset "{0}" and bound to Button {1}',presetLibOk:'Saved preset "{0}" to library',
+    savePresetFail:'Save preset failed: {0}',unloadWarn:'Unsaved changes'
+  }
+};
+function tr(k){
+  var args=arguments;
+  var s=(I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;
+  return s.replace(/\{(\d+)\}/g,function(_,i){var v=args[(+i)+1];return v!==undefined?v:'';});
+}
+var curTargetMeta=null;
+function syncThemeBtn(){
+  var isLight=(document.documentElement.dataset.theme==='light');
+  var b=document.getElementById('theme-btn');
+  b.textContent=isLight?'☾':'☀';
+  b.title=tr(isLight?'themeToDark':'themeToLight');
+}
+function toggleTheme(){
+  var next=(document.documentElement.dataset.theme==='light')?'dark':'light';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem('blekey_theme',next);}catch(e){}
+  syncThemeBtn();
+}
+function applyTargetText(){
+  if(isPresetMode){
+    document.getElementById('page-title').textContent=tr(currentPresetName?'editPresetTitle':'newPresetTitle');
+    document.getElementById('target-pill').textContent=currentPresetName?('★ '+currentPresetName):tr('newPresetPill');
+    document.getElementById('btn-save-top').textContent=tr('savePresetOnly');
+    document.getElementById('btn-save-main').textContent=tr('savePresetOnly');
+    document.getElementById('save-hint').textContent=tr('saveHintPreset');
+  }else{
+    document.getElementById('page-title').textContent=tr('pageTitle');
+    document.getElementById('btn-save-top').textContent=tr('saveShort');
+    document.getElementById('btn-save-main').textContent=tr('saveToBtn');
+    document.getElementById('save-hint').textContent=tr('saveHintBtn');
+    if(curTargetMeta){
+      document.getElementById('target-pill').textContent=tr('btnPill',curTargetMeta.pPrefix,curTargetMeta.idx+1,curTargetMeta.pin,curTargetMeta.macro||'--');
+    }
+  }
+}
+function applyLang(){
+  document.title=tr('docTitle');
+  var lb=document.getElementById('lang-btn');
+  if(lb)lb.textContent=(LANG==='zh')?'EN':'中文';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){el.textContent=tr(el.dataset.i18n);});
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){el.placeholder=tr(el.dataset.i18nPh);});
+  var rb=document.getElementById('rec-btn');
+  if(rb)rb.textContent=tr(recording?'recStop':'recStart');
+  var emp=document.querySelector('#events .empty');
+  if(emp)emp.textContent=tr('emptyHint');
+  applyTargetText();
+  syncThemeBtn();
+}
+function toggleLang(){
+  LANG=(LANG==='zh')?'en':'zh';
+  document.documentElement.dataset.lang=LANG;
+  document.documentElement.lang=(LANG==='en')?'en':'zh-CN';
+  try{localStorage.setItem('blekey_lang',LANG);}catch(e){}
+  var prevLoad=document.getElementById('load-select').value;
+  applyLang();
+  populateLoadSelect();
+  document.getElementById('load-select').value=prevLoad;
+  updateMeter();
+}
+applyLang();
+
 var qs=new URLSearchParams(location.search);
 var idxParam=qs.get('index');
 var presetParam=qs.get('preset');
+var profileParam=qs.get('profile')||'Default';
 var isPresetMode=(presetParam!==null);
 var btnIdx=isPresetMode?null:parseInt(idxParam,10);
 var currentPresetName=(isPresetMode&&presetParam!=='__new__')?presetParam:'';
@@ -274,13 +521,13 @@ function markDirty(){dirty=true;document.getElementById('dirty-pill').classList.
 function clearDirty(){dirty=false;document.getElementById('dirty-pill').classList.remove('show');}
 function goBack(){
   if(recording)stopRecord();
-  if(dirty&&!confirm('有未保存的修改，确定离开吗？'))return;
+  if(dirty&&!confirm(tr('leaveConfirm')))return;
   location.href='/';
 }
 function apiFetch(url,opts){
   opts=opts||{};
   return new Promise(function(res,rej){
-    var t=setTimeout(function(){rej(new Error('请求超时'));},9000);
+    var t=setTimeout(function(){rej(new Error(tr('reqTimeout')));},9000);
     fetch(url,opts).then(function(r){
       clearTimeout(t);
       if(!r.ok)return r.text().then(function(tx){throw new Error(tx||('HTTP '+r.status));});
@@ -294,15 +541,15 @@ function showBanner(text){
 }
 function populateLoadSelect(){
   var sel=document.getElementById('load-select');
-  var h='<option value="">-- 选择要载入的自定义方案或内置宏 --</option>';
+  var h='<option value="">'+esc(tr('loadPlaceholder'))+'</option>';
   if(allPresets.length){
-    h+='<optgroup label="我的自定义方案">';
+    h+='<optgroup label="'+esc(tr('grpUser'))+'">';
     allPresets.forEach(function(n){h+='<option value="USER:'+esc(n)+'">★ '+esc(n)+'</option>';});
     h+='</optgroup>';
   }
   var builtins=allMacros.filter(function(n){return n!=='DISABLED'&&n!=='CUSTOM';});
   if(builtins.length){
-    h+='<optgroup label="内置宏">';
+    h+='<optgroup label="'+esc(tr('grpBuiltIn'))+'">';
     builtins.forEach(function(n){h+='<option value="'+esc(n)+'">'+esc(n)+'</option>';});
     h+='</optgroup>';
   }
@@ -310,14 +557,14 @@ function populateLoadSelect(){
 }
 function loadFromSelect(){
   var v=document.getElementById('load-select').value;
-  if(!v){toast('请先选择一个方案','warn');return;}
-  if(document.querySelectorAll('#events .event-row').length&&!confirm('载入方案将覆盖当前编辑器中的事件列表，确定吗？'))return;
+  if(!v){toast(tr('pickFirst'),'warn');return;}
+  if(document.querySelectorAll('#events .event-row').length&&!confirm(tr('loadConfirm')))return;
   apiFetch('/api/macro/'+encodeURIComponent(v)).then(function(m){
     clearEventsDom();
     loadMacro(m);
     markDirty();
-    toast('已载入方案 '+v.replace(/^USER:/,'★ '),'ok');
-  }).catch(function(e){toast('载入失败: '+e.message,'err');});
+    toast(tr('loadedOk',v.replace(/^USER:/,'★ ')),'ok');
+  }).catch(function(e){toast(tr('loadFail',e.message),'err');});
 }
 function init(){
   apiFetch('/api/settings').then(function(d){
@@ -325,38 +572,40 @@ function init(){
     allPresets=d.custom_macros||[];
     populateLoadSelect();
     if(isPresetMode){
-      document.getElementById('page-title').textContent=currentPresetName?('编辑共享方案'):'新建共享方案';
-      document.getElementById('target-pill').textContent=currentPresetName?('★ '+currentPresetName):'新方案';
       document.getElementById('target-pill').className='pill pur';
-      document.getElementById('btn-save-top').textContent='保存方案';
-      document.getElementById('btn-save-main').textContent='保存方案';
-      document.getElementById('save-hint').textContent='保存后可在主控制台「按键映射」中分配给任意多个按键';
       document.getElementById('bind-wrap').style.display='none';
       document.getElementById('btn-save-preset').style.display='none';
       document.getElementById('preset-name').value=currentPresetName;
+      applyTargetText();
       if(currentPresetName){
         return apiFetch('/api/custom_macro/'+encodeURIComponent(currentPresetName)).then(function(m){loadMacro(m);});
       }
     }else{
-      var list=(d.settings&&d.settings.button_configs)||[];
-      if(isNaN(btnIdx)||btnIdx<0||btnIdx>=list.length){
-        toast('按键编号无效','err');return;
-      }
-      var btn=list[btnIdx];
-      document.getElementById('target-pill').textContent='按键 '+(btnIdx+1)+' · GPIO '+btn.pin+' · '+(btn.macro||'--');
-      if(btn.macro&&btn.macro.indexOf('USER:')===0){
-        var pn=btn.macro.slice(5);
-        document.getElementById('preset-name').value=pn;
-        showBanner('该按键当前绑定了共享方案「'+pn+'」。点击「保存为可复用方案」可同步更新所有使用该方案的按键；点击「保存到当前按键」则仅转为本按键独立的 CUSTOM 宏。');
-        return apiFetch('/api/custom_macro/'+encodeURIComponent(pn)).then(function(m){loadMacro(m);});
-      }else if(btn.macro&&btn.macro!=='CUSTOM'&&btn.macro!=='DISABLED'){
-        showBanner('当前载入的是内置宏「'+btn.macro+'」，直接保存到按键后会转为 CUSTOM；也可以「另存为共享方案」供其他按键复用。');
-      }
-      if(btn.custom_events){
-        loadMacro(btn.custom_events);
-      }else if(btn.macro&&btn.macro!=='DISABLED'){
-        return apiFetch('/api/macro/'+encodeURIComponent(btn.macro)).then(function(m){loadMacro(m);});
-      }
+      var loadListP=(profileParam&&profileParam!=='Default')
+        ?apiFetch('/api/profile/'+encodeURIComponent(profileParam)).then(function(pf){return (pf&&pf.button_configs)||[];})
+        :Promise.resolve((d.settings&&d.settings.button_configs)||[]);
+      return loadListP.then(function(list){
+        if(isNaN(btnIdx)||btnIdx<0||btnIdx>=list.length){
+          toast(tr('badBtnIdx'),'err');return;
+        }
+        var btn=list[btnIdx];
+        var pPrefix=(profileParam&&profileParam!=='Default')?('['+profileParam+'] '):'';
+        curTargetMeta={pPrefix:pPrefix,idx:btnIdx,pin:btn.pin,macro:btn.macro};
+        applyTargetText();
+        if(btn.macro&&btn.macro.indexOf('USER:')===0){
+          var pn=btn.macro.slice(5);
+          document.getElementById('preset-name').value=pn;
+          showBanner(tr('bannerUser',pn));
+          return apiFetch('/api/custom_macro/'+encodeURIComponent(pn)).then(function(m){loadMacro(m);});
+        }else if(btn.macro&&btn.macro!=='CUSTOM'&&btn.macro!=='DISABLED'){
+          showBanner(tr('bannerBuiltin',btn.macro));
+        }
+        if(btn.custom_events){
+          loadMacro(btn.custom_events);
+        }else if(btn.macro&&btn.macro!=='DISABLED'){
+          return apiFetch('/api/macro/'+encodeURIComponent(btn.macro)).then(function(m){loadMacro(m);});
+        }
+      });
     }
   }).then(function(){
     wireEvents();
@@ -364,13 +613,13 @@ function init(){
     updateEmptyHint();
     updateMeter();
     clearDirty();
-  }).catch(function(e){toast('加载失败: '+e.message,'err');});
+  }).catch(function(e){toast(tr('initFail',e.message),'err');});
 }
 function wireEvents(){
   var ev=document.getElementById('events');
   ev.addEventListener('input',markDirty);
   ev.addEventListener('change',markDirty);
-  ['auto_interval','long_press','cancel'].forEach(function(id){
+  ['auto_interval','jitter_ms','long_press','cancel'].forEach(function(id){
     var el=document.getElementById(id);
     el.addEventListener('input',function(){syncModeCards();markDirty();});
     el.addEventListener('change',function(){syncModeCards();markDirty();});
@@ -395,7 +644,7 @@ function syncModeCards(){
 function clearEventsDom(){document.getElementById('events').innerHTML='';}
 function clearAllEvents(){
   if(!document.querySelectorAll('#events .event-row').length)return;
-  if(!confirm('确定清空当前所有事件吗？'))return;
+  if(!confirm(tr('clearConfirm')))return;
   clearEventsDom();updateEmptyHint();markDirty();
 }
 function updateEmptyHint(){
@@ -405,7 +654,7 @@ function updateEmptyHint(){
   if(!rows.length&&!emp){
     var d=document.createElement('div');
     d.className='empty';
-    d.textContent='暂无事件：点击上方「⏺ 开始录制」直接按键盘录制，或点「+ 添加事件」手动编辑。';
+    d.textContent=tr('emptyHint');
     box.appendChild(d);
   }else if(rows.length&&emp){emp.remove();}
   rows.forEach(function(r,i){
@@ -418,12 +667,12 @@ function updateEmptyHint(){
 function loadMacro(m){
   if(!m)return;
   document.getElementById('auto_interval').value=m.auto_interval||0;
+  document.getElementById('jitter_ms').value=m.jitter_ms||0;
   document.getElementById('long_press').checked=!!m.long_press;
   document.getElementById('cancel').checked=(m.cancel===undefined)?true:!!m.cancel;
   if(m.custom_events&&m.custom_events.length>0){
     m.custom_events.forEach(function(e){addEvent(e);});
   }else if(m.key!==undefined&&m.key!==null){
-    // 单键键盘映射：按住 30ms 后释放（delay 在发送当前事件后等待）
     addEvent({type:'key',delay:30,action:'press',modifier:m.modifiers||0,keycode:m.key});
     addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
   }else if(m.button){
@@ -445,13 +694,13 @@ function addEvent(evt){
     html+='<option'+(t===evt.type?' selected':'')+'>'+t+'</option>';
   });
   html+='</select>';
-  html+='<input class="evt-delay" type="number" min="0" max="60000" value="'+(evt.delay||0)+'" title="执行后等待毫秒数" placeholder="ms">';
+  html+='<span class="delay-wrap"><input class="evt-delay" type="number" min="0" max="60000" value="'+(evt.delay||0)+'" title="'+esc(tr('delayTitle'))+'" placeholder="0"><span class="delay-unit">ms</span></span>';
   html+='<span class="evt-params" id="params_'+id+'"></span>';
   html+='<span class="row-act">';
-  html+='<button class="icbtn move-up" type="button" onclick="moveEvent(this,-1)" title="上移">↑</button>';
-  html+='<button class="icbtn move-down" type="button" onclick="moveEvent(this,1)" title="下移">↓</button>';
-  html+='<button class="icbtn" type="button" onclick="dupEvent(\''+id+'\')" title="复制一行">⧉</button>';
-  html+='<button class="icbtn del" type="button" onclick="delEvent(\''+id+'\')" title="删除">×</button>';
+  html+='<button class="icbtn move-up" type="button" onclick="moveEvent(this,-1)" title="'+esc(tr('up'))+'">↑</button>';
+  html+='<button class="icbtn move-down" type="button" onclick="moveEvent(this,1)" title="'+esc(tr('down'))+'">↓</button>';
+  html+='<button class="icbtn" type="button" onclick="dupEvent(\''+id+'\')" title="'+esc(tr('dup'))+'">⧉</button>';
+  html+='<button class="icbtn del" type="button" onclick="delEvent(\''+id+'\')" title="'+esc(tr('del'))+'">×</button>';
   html+='</span>';
   div.innerHTML=html;
   box.appendChild(div);
@@ -496,7 +745,7 @@ function updateParams(id,evt){
     html+='<input class="evt-x" type="number" min="-127" max="127" value="'+(evt.x||0)+'" placeholder="X(-127~127)">';
     html+='<input class="evt-y" type="number" min="-127" max="127" value="'+(evt.y||0)+'" placeholder="Y(-127~127)">';
   }else if(type==='wheel'){
-    html+='<input class="evt-delta" type="number" min="-127" max="127" value="'+(evt.delta!==undefined?evt.delta:10)+'" placeholder="滚轮">';
+    html+='<input class="evt-delta" type="number" min="-127" max="127" value="'+(evt.delta!==undefined?evt.delta:10)+'" placeholder="'+esc(tr('wheelPh'))+'">';
   }
   params.innerHTML=html;
 }
@@ -514,7 +763,7 @@ function onModSelect(sel){
 function delEvent(id){document.getElementById(id).remove();updateEmptyHint();markDirty();}
 function dupEvent(id){
   var rows=document.querySelectorAll('#events .event-row');
-  if(rows.length>=MAX_EVENTS){toast('最多支持 '+MAX_EVENTS+' 条事件','warn');return;}
+  if(rows.length>=MAX_EVENTS){toast(tr('maxEvWarn',MAX_EVENTS),'warn');return;}
   var e=readRow(document.getElementById(id));
   var newRow=addEvent(e);
   var cur=document.getElementById(id);
@@ -529,7 +778,6 @@ function moveEvent(btn,dir){
   updateEmptyHint();markDirty();
 }
 
-// ==================== 按键录制引擎（纯浏览器端运行） ====================
 function getModMask(e){
   return (e.ctrlKey?1:0)|(e.shiftKey?2:0)|(e.altKey?4:0)|(e.metaKey?8:0);
 }
@@ -552,33 +800,116 @@ function toggleRecord(){recording?stopRecord():startRecord();}
 function startRecord(){
   if(document.getElementById('rec-replace').checked)clearEventsDom();
   if(document.querySelectorAll('#events .event-row').length>=MAX_EVENTS){
-    toast('已达最大事件数上限 ('+MAX_EVENTS+')，请先清理部分事件','warn');return;
+    toast(tr('recMaxWarn',MAX_EVENTS),'warn');return;
   }
   recording=true;recLastTime=0;recPendingMod=0;recModStart=0;recModUsed=false;
   document.getElementById('rec-card').classList.add('recording');
   var btn=document.getElementById('rec-btn');
-  btn.textContent='⏹ 停止录制';
+  btn.textContent=tr('recStop');
   btn.blur();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  document.getElementById('live-key').textContent='🔴 录制中… 请直接按键盘按键（点击「停止录制」结束）';
+  document.getElementById('live-key').textContent=tr('recLiveInit');
   window.addEventListener('keydown',onRecKeyDown,true);
   window.addEventListener('keyup',onRecKeyUp,true);
+  var mp=document.getElementById('mouse-pad');
+  mp.addEventListener('mousedown',onRecMouseDown);
+  mp.addEventListener('mouseup',onRecMouseUp);
+  mp.addEventListener('wheel',onRecWheel,{passive:false});
+  mp.addEventListener('contextmenu',onRecBlockCtx);
 }
 function stopRecord(){
   if(!recording)return;
   recording=false;
   window.removeEventListener('keydown',onRecKeyDown,true);
   window.removeEventListener('keyup',onRecKeyUp,true);
+  var mp=document.getElementById('mouse-pad');
+  mp.removeEventListener('mousedown',onRecMouseDown);
+  mp.removeEventListener('mouseup',onRecMouseUp);
+  mp.removeEventListener('wheel',onRecWheel);
+  mp.removeEventListener('contextmenu',onRecBlockCtx);
   document.getElementById('rec-card').classList.remove('recording');
-  document.getElementById('rec-btn').textContent='⏺ 开始录制';
+  document.getElementById('rec-btn').textContent=tr('recStart');
   updateEmptyHint();updateMeter();
+}
+function onRecBlockCtx(e){e.preventDefault();}
+function _mouseBtnName(b){return b===2?'right':(b===1?'middle':'left');}
+function onRecMouseDown(e){
+  if(!recording)return;
+  e.preventDefault();
+  if(checkRecLimit())return;
+  var now=performance.now(), fixed=(getRecTimingMode()==='fixed');
+  if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+  var bn=_mouseBtnName(e.button);
+  addEvent({type:'mouse',delay:fixed?getFixedMs():40,action:'press',button:bn});
+  recLastTime=now;
+  document.getElementById('live-key').textContent=tr('recMouseDown',bn);
+  markDirty();checkRecLimit();
+}
+function onRecMouseUp(e){
+  if(!recording)return;
+  e.preventDefault();
+  if(checkRecLimit())return;
+  var now=performance.now(), fixed=(getRecTimingMode()==='fixed');
+  if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+  var bn=_mouseBtnName(e.button);
+  addEvent({type:'mouse',delay:0,action:'release',button:bn});
+  recLastTime=now;
+  document.getElementById('live-key').textContent=tr('recMouseUp',bn);
+  markDirty();checkRecLimit();
+}
+function onRecWheel(e){
+  if(!recording)return;
+  e.preventDefault();
+  if(checkRecLimit())return;
+  var now=performance.now(), fixed=(getRecTimingMode()==='fixed');
+  if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+  var delta=(e.deltaY<0)?15:-15;
+  addEvent({type:'wheel',delay:fixed?getFixedMs():20,delta:delta});
+  recLastTime=now;
+  document.getElementById('live-key').textContent=tr('recWheel',tr(delta>0?'wheelUp':'wheelDown'));
+  markDirty();checkRecLimit();
+}
+function generateTextMacro(){
+  var txt=document.getElementById('txt-macro-in').value;
+  var addEnter=document.getElementById('txt-macro-enter').checked;
+  if(!txt&&!addEnter){toast(tr('txtEmpty'),'warn');return;}
+  var ms=parseInt(document.getElementById('txt-macro-ms').value,10);
+  ms=isNaN(ms)?20:Math.max(10,Math.min(500,ms));
+  var shifted={'!':0x1E,'@':0x1F,'#':0x20,'$':0x21,'%':0x22,'^':0x23,'&':0x24,'*':0x25,'(':0x26,')':0x27,
+    '_':0x2D,'+':0x2E,'{':0x2F,'}':0x30,'|':0x31,':':0x33,'"':0x34,'~':0x35,'<':0x36,'>':0x37,'?':0x38};
+  var plain={' ':0x2C,'-':0x2D,'=':0x2E,'[':0x2F,']':0x30,'\\':0x31,';':0x33,'\'':0x34,'`':0x35,',':0x36,'.':0x37,'/':0x38};
+  var out=[];
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i], c=ch.charCodeAt(0), mod=0, kc=0;
+    if(c>=97&&c<=122){kc=4+(c-97);}
+    else if(c>=65&&c<=90){mod=2;kc=4+(c-65);}
+    else if(c>=49&&c<=57){kc=0x1E+(c-49);}
+    else if(ch==='0'){kc=0x27;}
+    else if(plain[ch]){kc=plain[ch];}
+    else if(shifted[ch]){mod=2;kc=shifted[ch];}
+    else{toast(tr('txtNonAscii',ch),'err');return;}
+    out.push({type:'key',delay:ms,action:'press',modifier:mod,keycode:kc});
+    out.push({type:'key',delay:ms,action:'release',modifier:mod,keycode:kc});
+  }
+  if(addEnter){
+    out.push({type:'key',delay:ms,action:'press',modifier:0,keycode:0x28});
+    out.push({type:'key',delay:0,action:'release',modifier:0,keycode:0x28});
+  }
+  var curCnt=document.querySelectorAll('#events .event-row').length;
+  if(curCnt+out.length>MAX_EVENTS){
+    toast(tr('txtOverflow',curCnt+out.length,MAX_EVENTS),'err');
+    return;
+  }
+  out.forEach(function(e){addEvent(e);});
+  markDirty();
+  toast(tr('txtDone',out.length),'ok');
 }
 function checkRecLimit(){
   var cnt=document.querySelectorAll('#events .event-row').length;
   var bytes=estimatePayloadBytes();
   if(cnt>=MAX_EVENTS||bytes>=MAX_JSON_BYTES){
     stopRecord();
-    toast('已达安全容量上限，已自动停止录制','warn');
+    toast(tr('recLimitStop'),'warn');
     return true;
   }
   return false;
@@ -592,12 +923,12 @@ function onRecKeyDown(e){
     var bit=MOD_CODES[e.code];
     if(recPendingMod===0){recModStart=now;recModUsed=false;}
     recPendingMod|=bit;
-    document.getElementById('live-key').textContent='🔴 按住修饰键: '+e.code;
+    document.getElementById('live-key').textContent=tr('recModHold',e.code);
     return;
   }
   var hid=CODE_TO_HID[e.code];
   if(!hid){
-    document.getElementById('live-key').textContent='⚠ 未映射按键: '+e.code+'（可录完后手动输入 0x..）';
+    document.getElementById('live-key').textContent=tr('recUnmapped',e.code);
     return;
   }
   if(checkRecLimit())return;
@@ -609,7 +940,7 @@ function onRecKeyDown(e){
   if(mod)recModUsed=true;
   addEvent({type:'key',delay:fixed?getFixedMs():30,action:'press',modifier:mod,keycode:hid});
   recLastTime=now;
-  document.getElementById('live-key').textContent='🔴 已录制按下: '+(mod?('Mod 0x'+mod.toString(16)+' + '):'')+e.code;
+  document.getElementById('live-key').textContent=tr('recKeyDown',mod?('Mod 0x'+mod.toString(16)+' + '):'',e.code);
   markDirty();
   checkRecLimit();
 }
@@ -622,7 +953,6 @@ function onRecKeyUp(e){
     var bit=MOD_CODES[e.code];
     var heldMod=recPendingMod;
     recPendingMod&=~bit;
-    // 若单独按了修饰键且期间没有按普通键，则录成纯修饰键事件
     if(recPendingMod===0&&!recModUsed&&heldMod){
       if(checkRecLimit())return;
       if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(recModStart-recLastTime));
@@ -630,25 +960,26 @@ function onRecKeyUp(e){
       addEvent({type:'key',delay:holdMs,action:'press',modifier:heldMod,keycode:0});
       addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
       recLastTime=now;
-      document.getElementById('live-key').textContent='🔴 已录制修饰键: Mod 0x'+heldMod.toString(16);
+      document.getElementById('live-key').textContent=tr('recModTap',heldMod.toString(16));
       markDirty();
       checkRecLimit();
     }
     return;
   }
-  if(!CODE_TO_HID[e.code])return;
+  var hid=CODE_TO_HID[e.code];
+  if(!hid)return;
   if(checkRecLimit())return;
   if(recLastTime>0){
     setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
   }
-  addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+  var mod=getModMask(e);
+  addEvent({type:'key',delay:0,action:'release',modifier:mod,keycode:hid});
   recLastTime=now;
-  document.getElementById('live-key').textContent='🔴 已录制松开: '+e.code;
+  document.getElementById('live-key').textContent=tr('recKeyUp',e.code);
   markDirty();
   checkRecLimit();
 }
 
-// ==================== 读取、校验与保存 ====================
 function parseHexByte(str){
   var s=String(str||'').trim();
   if(!/^(0x)?[0-9a-fA-F]{1,2}$/.test(s))return null;
@@ -660,7 +991,7 @@ function readRow(row,errs){
   var delay=parseInt(delayInp.value,10);
   var dOk=!isNaN(delay)&&delay>=0&&delay<=60000;
   delayInp.classList.toggle('bad',!dOk);
-  if(!dOk&&errs)errs.push('延迟需在 0-60000 ms 之间');
+  if(!dOk&&errs)errs.push(tr('errDelay'));
   var e={type:type,delay:dOk?delay:0};
   if(type==='key'){
     e.action=row.querySelector('.evt-action').value;
@@ -668,14 +999,14 @@ function readRow(row,errs){
     if(modSel.value==='-1'){
       var mv=parseHexByte(modInp.value);
       modInp.classList.toggle('bad',mv===null);
-      if(mv===null&&errs)errs.push('自定义 Modifier 需为十六进制字节(如 0x01)');
+      if(mv===null&&errs)errs.push(tr('errModHex'));
       e.modifier=mv||0;
     }else{e.modifier=+modSel.value;}
     var keySel=row.querySelector('.evt-key-select'), keyInp=row.querySelector('.evt-key-hidden');
     if(keySel.value==='-1'){
       var kv=parseHexByte(keyInp.value);
       keyInp.classList.toggle('bad',kv===null);
-      if(kv===null&&errs)errs.push('自定义 Keycode 需为十六进制字节(如 0x04)');
+      if(kv===null&&errs)errs.push(tr('errKeyHex'));
       e.keycode=kv||0;
     }else{e.keycode=+keySel.value;}
   }else if(type==='mouse'){
@@ -686,13 +1017,13 @@ function readRow(row,errs){
     var xv=parseInt(xi.value,10), yv=parseInt(yi.value,10);
     var xok=!isNaN(xv)&&xv>=-127&&xv<=127, yok=!isNaN(yv)&&yv>=-127&&yv<=127;
     xi.classList.toggle('bad',!xok);yi.classList.toggle('bad',!yok);
-    if((!xok||!yok)&&errs)errs.push('鼠标移动 X/Y 需在 -127 到 127 之间');
+    if((!xok||!yok)&&errs)errs.push(tr('errMove'));
     e.x=xok?xv:0;e.y=yok?yv:0;
   }else if(type==='wheel'){
     var wi=row.querySelector('.evt-delta'), wv=parseInt(wi.value,10);
     var wok=!isNaN(wv)&&wv>=-127&&wv<=127;
     wi.classList.toggle('bad',!wok);
-    if(!wok&&errs)errs.push('滚轮 Delta 需在 -127 到 127 之间');
+    if(!wok&&errs)errs.push(tr('errWheel'));
     e.delta=wok?wv:0;
   }
   return e;
@@ -705,19 +1036,25 @@ function collectMacro(validate){
   var aiInp=document.getElementById('auto_interval');
   var ai=parseInt(aiInp.value,10);
   var aiOk=!isNaN(ai)&&ai>=0&&ai<=60000;
+  var jInp=document.getElementById('jitter_ms');
+  var jv=parseInt(jInp.value,10);
+  var jOk=!isNaN(jv)&&jv>=0&&jv<=500;
   if(validate){
     aiInp.classList.toggle('bad',!aiOk);
-    if(!aiOk)errs.push('循环间隔需在 0-60000 ms 之间');
-    if(events.length>MAX_EVENTS)errs.push('事件数量不能超过 '+MAX_EVENTS+' 条');
+    jInp.classList.toggle('bad',!jOk);
+    if(!aiOk)errs.push(tr('errAutoInt'));
+    if(!jOk)errs.push(tr('errJitter'));
+    if(events.length>MAX_EVENTS)errs.push(tr('errMaxEv',MAX_EVENTS));
   }
   var data={
     custom_events:events,
     auto_interval:aiOk?ai:0,
+    jitter_ms:jOk?jv:0,
     long_press:document.getElementById('long_press').checked?1:0,
     cancel:document.getElementById('cancel').checked?1:0
   };
   if(validate&&JSON.stringify(data).length>MAX_JSON_BYTES){
-    errs.push('宏数据体积超过 '+MAX_JSON_BYTES+' 字节上限，请精简事件');
+    errs.push(tr('errMaxBytes',MAX_JSON_BYTES));
   }
   return {data:data,errs:errs};
 }
@@ -727,7 +1064,7 @@ function estimatePayloadBytes(){
 function updateMeter(){
   var cnt=document.querySelectorAll('#events .event-row').length;
   var bytes=estimatePayloadBytes();
-  document.getElementById('meter-txt').textContent=cnt+' / '+MAX_EVENTS+' 条 · '+bytes+' B';
+  document.getElementById('meter-txt').textContent=tr('meterFmt',cnt,MAX_EVENTS,bytes);
   var pct=Math.min(100,Math.max(cnt/MAX_EVENTS,bytes/MAX_JSON_BYTES)*100);
   var bar=document.getElementById('meter-bar');
   bar.style.width=pct+'%';
@@ -751,12 +1088,12 @@ function saveToButton(){
   setSaving(true);
   apiFetch('/api/button/'+btnIdx,{
     method:'POST',
-    body:JSON.stringify({macro:'CUSTOM',custom_events:res.data})
+    body:JSON.stringify({macro:'CUSTOM',custom_events:res.data,profile:profileParam})
   }).then(function(d){
-    if(!d||d.status!=='ok')throw new Error('设备拒绝保存');
+    if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
     clearDirty();
-    toast('已保存到按键 '+(btnIdx+1)+'（重启生效）','ok');
-  }).catch(function(e){toast('保存失败: '+e.message,'err');})
+    toast(tr('savedBtnOk',btnIdx+1),'ok');
+  }).catch(function(e){toast(tr('saveFail',e.message),'err');})
   .then(function(){setSaving(false);});
 }
 function saveAsPreset(){
@@ -766,7 +1103,7 @@ function saveAsPreset(){
   var name=nameInp.value.trim();
   if(!/^[A-Za-z0-9_-]{1,24}$/.test(name)){
     nameInp.classList.add('bad');
-    toast('方案名需为 1-24 位字母、数字、下划线或短横线','err');
+    toast(tr('badPresetName'),'err');
     nameInp.focus();
     return;
   }
@@ -775,30 +1112,29 @@ function saveAsPreset(){
   if(res.errs.length){toast(res.errs[0],'err');return;}
   var payload=Object.assign({},res.data);
   var bindNow=!isPresetMode&&document.getElementById('bind-after-save').checked;
-  if(bindNow)payload.bind_button=btnIdx;
+  if(bindNow){payload.bind_button=btnIdx;payload.bind_profile=profileParam;}
   setSaving(true);
   apiFetch('/api/custom_macro/'+encodeURIComponent(name),{
     method:'POST',
     body:JSON.stringify(payload)
   }).then(function(d){
-    if(!d||d.status!=='ok')throw new Error('设备拒绝保存');
+    if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
     if(allPresets.indexOf(name)<0){allPresets.push(name);allPresets.sort();populateLoadSelect();}
     clearDirty();
     if(isPresetMode){
       currentPresetName=name;
-      document.getElementById('page-title').textContent='编辑共享方案';
-      document.getElementById('target-pill').textContent='★ '+name;
-      toast('共享方案「'+name+'」已保存','ok');
+      applyTargetText();
+      toast(tr('presetSaved',name),'ok');
     }else if(bindNow){
-      showBanner('已保存共享方案「'+name+'」并绑定到按键 '+(btnIdx+1)+'，其他按键也可在控制台直接选用！');
-      toast('方案「'+name+'」已保存并绑定到按键 '+(btnIdx+1),'ok');
+      showBanner(tr('presetBoundBanner',name,btnIdx+1));
+      toast(tr('presetBoundOk',name,btnIdx+1),'ok');
     }else{
-      toast('方案「'+name+'」已保存到方案库','ok');
+      toast(tr('presetLibOk',name),'ok');
     }
-  }).catch(function(e){toast('保存方案失败: '+e.message,'err');})
+  }).catch(function(e){toast(tr('savePresetFail',e.message),'err');})
   .then(function(){setSaving(false);});
 }
-window.onbeforeunload=function(){if(dirty)return '有未保存的修改';};
+window.onbeforeunload=function(){if(dirty)return tr('unloadWarn');};
 init();
 </script>
 </body>
