@@ -1,3 +1,6 @@
+# BLEKey-8Bit v3.0 — Async WiFi STA connection with AP hotspot fallback
+# Author: NMB | License: MIT
+
 import network
 import time
 import asyncio

@@ -1,3 +1,6 @@
+# BLEKey-8Bit v3.0 — Main firmware (6KRO BLE HID, profiles, tap/hold, jitter, power-save)
+# Author: NMB | License: MIT
+
 from machine import Pin, freq
 import machine
 import os
