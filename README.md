@@ -1,160 +1,41 @@
-# BLEKey-8Bit v3.0
+# BLEKey-8Bit
 
-[English](#english) | [简体中文](#简体中文)
+![Version](https://img.shields.io/badge/version-v3.0-2563eb)
+![MCU](https://img.shields.io/badge/MCU-ESP32-0ea5e9)
+![Firmware](https://img.shields.io/badge/MicroPython-v1.25%2B-059669)
+![License](https://img.shields.io/badge/license-MIT-64748b)
+![Author](https://img.shields.io/badge/author-NMB-7c3aed)
 
-> **Version**: v3.0 · **Author**: NMB
+基于 **ESP32 + MicroPython** 的 **BLE HID 键盘/鼠标宏按键模拟器** —— 支持浏览器实时录制键鼠宏、多图层配置切换、WiFi / AP 热点兜底配网与中英双语亮暗双色界面。
+
+An **ESP32 + MicroPython BLE HID keyboard & mouse macro keypad** featuring browser-side macro recording, multi-profile keymap layers, WiFi/AP hotspot fallback, and a bilingual Light/Dark Web console.
+
+[界面预览 / Screenshots](#界面预览--screenshots) · [简体中文](#简体中文) · [English](#english)
 
 ---
 
-## English
+## 界面预览 / Screenshots
 
-A **BLE HID keyboard/mouse macro simulator** built on **ESP32 + MicroPython**, featuring **WiFi/AP fallback Web configuration**, an **online macro recorder & editor**, **multi-profile layers**, **6-Key Rollover**, and **bilingual Light/Dark UI** — no desktop flashing tools needed for daily use.
+### 网页控制台 · Web Console
 
-Wire physical buttons to ESP32 GPIO pins, and every press becomes a Bluetooth keyboard/mouse signal on the paired computer.
+| 亮色主题 · 简体中文 (Light · 中文) | 暗色主题 · 英文 (Dark · English) |
+| :---: | :---: |
+| ![Web Console Light ZH](docs/screenshots/console-light-zh.png) | ![Web Console Dark EN](docs/screenshots/console-dark-en.png) |
 
-### Features (v3.0)
+### 在线宏录制与编辑器 · Macro Recorder & Editor
 
-- **Keyboard & 6-Key Rollover (6KRO)**: map buttons to any standard key (A–Z, F1–F12, arrows, numpad, etc.) with true multi-key simultaneous hold and independent key release
-- **Combination & Mouse Emulation**: Ctrl / Shift / Alt / Win modifier combos, left/middle/right mouse click, relative movement, and wheel scroll
-- **Tap / Hold Dual Functions**: configure an optional secondary Hold Macro per button with adjustable `tap_hold_ms` threshold
-- **Auto Repeat, Toggle & Long-Press Modes**: single shot, toggle loop, hold-to-run, and hold-to-repeat, plus optional random delay jitter (`jitter_ms`, `±0–500 ms`)
-- **Multi-Profile Keymap Layers**: create and switch between multiple button profiles (`profiles/<name>.json`), either in the Web console or via a physical button combo with LED flash count feedback
-- **Reusable Custom Preset Library**: save custom macros independently (`user_macros/<name>.json`), assign one preset to multiple buttons, or load as an editable template
-- **Online Macro Recorder & Text-to-Macro**: record keyboard combos, standalone modifiers, and mouse clicks/wheel directly in the browser (zero ESP32 CPU cost), or convert ASCII text snippets into key sequences in one click
-- **WiFi + AP Hotspot Fallback**: if WiFi is unconfigured or fails to connect, automatically starts an AP hotspot (`BLEKey-Setup` at `192.168.4.1`) so you never get locked out without a USB cable
-- **Hardware Pin Live Tester**: toggle Pin Test in the Web console (`/api/pins`) to highlight buttons in real time as you press physical switches
-- **Backup & Restore**: one-click full JSON export/import covering settings, custom presets, and all profiles
-- **BLE Customization & Power Saving**: customizable BLE device name, one-click BLE pairing clear, adjustable debounce (`debounce_ms`), and optional idle CPU downclocking (`idle_sleep_min`, 160 MHz → 80 MHz)
-- **Modern Bilingual Dual-Theme UI**: Light / Dark themes and Chinese / English toggle persisted across both console and editor pages
-
-### Requirements
-
-| Item | Spec |
-|------|------|
-| MCU | ESP32 (4 MB+ flash) |
-| Firmware | MicroPython v1.25+ (with `ble_hid`) |
-| Buttons | Up to 10 (default configuration) |
-| LED | Onboard LED (GPIO2) |
-| Wiring | Buttons to GND, GPIO pins as pull-up inputs |
-
-### Default Pin Map
-
-Freely editable via the web configuration page (with built-in protection against Flash pins GPIO 6–11 and duplicate/GND conflicts).
-
-| GPIO | Function | Default Macro |
-|------|----------|---------------|
-| 5 | Button 0 | F12_AUTO |
-| 18 | Button 1 | F11_AUTO |
-| 26 | Button 2 | T_AUTO |
-| 27 | Button 3 | R_AUTO |
-| 12 | Button 4 | W_SWITCH |
-| 13 | Button 5 | LONG_SHIFT_T |
-| 23 | Button 6 | UP |
-| 22 | Button 7 | LEFT |
-| 32 | Button 8 | RIGHT |
-| 33 | Button 9 | DOWN |
-| 19/21/25 | GND output | Ground reference |
-
-### Quick Start
-
-#### 1. Flash MicroPython
-
-Flash MicroPython **v1.25+** firmware to the ESP32 (must include the `ble_hid` library).
-
-#### 2. Upload Files
-
-With `mpremote` or `Thonny IDE`:
-
-```bash
-mpremote cp main.py :main.py
-mpremote cp macros.py :macros.py
-mpremote cp settings.py :settings.py
-mpremote cp wifi_manager.py :wifi_manager.py
-mpremote cp web_config.py :web_config.py
-mpremote cp web_config.html :web_config.html
-mpremote cp macro_editor.html :macro_editor.html
-mpremote cp boot.py :boot.py
-```
-
-> `settings.json`, `ble_hid_key.py`, `user_macros/`, and `profiles/` are runtime data on the device and are ignored by Git.
-
-#### 3. Configure WiFi (or Use Fallback AP)
-
-1. Power on; the device starts BLE advertising as `ble_keyboard_mouse` (or your custom `ble_name`)
-2. Hold **Button 0 + Button 1** for 3 s to enter config mode
-3. The LED blinks fast while connecting to WiFi; if WiFi is not configured or times out, it starts AP hotspot **`BLEKey-Setup`**
-4. Open `http://<IP>/` (or `http://192.168.4.1/` in AP mode) in a browser
-5. Configure WiFi, pins, macros, presets, or profiles, then click **Save & Reboot**
-
-#### 4. Pair with Your Computer
-
-- Search for and pair the device in your computer's Bluetooth settings
-- LED changes from blinking to solid on successful pairing
-- Pairing keys are saved automatically in `ble_hid_key.py` (can be cleared from the Web console)
-
-### Config Mode & Web APIs
-
-| Action | Effect |
-|--------|--------|
-| Hold trigger keys for 3 s | Enter/exit config mode |
-| Press profile switch combo | Cycle active profile in normal mode (LED flashes profile index) |
-| Open device IP in browser | Web configuration console (EN / 中文, Light / Dark) |
-| Click `✎ Edit` or `Presets` | Open Macro Editor with recorder & text-to-macro |
+| 亮色主题 · 简体中文 (Light · 中文) | 暗色主题 · 英文 (Dark · English) |
+| :---: | :---: |
+| ![Macro Editor Light ZH](docs/screenshots/editor-light-zh.png) | ![Macro Editor Dark EN](docs/screenshots/editor-dark-en.png) |
 
 <details>
-<summary>Web API Endpoints (v3.0)</summary>
+<summary>展开查看：系统设置、触发组合键、WiFi/AP 热点与备份恢复面板 (System & WiFi Settings)</summary>
 
-| Endpoint | Methods | Description |
-|----------|---------|-------------|
-| `/` | GET | Serve `web_config.html` |
-| `/editor` | GET | Serve `macro_editor.html` |
-| `/api/settings` | GET / POST | Read/update global settings, macro list, profiles, network mode |
-| `/api/button/<idx>` | POST | Single-button config save (supports `profile` and `hold_macro`) |
-| `/api/custom_macros` | GET | List reusable preset summaries |
-| `/api/custom_macro/<name>` | GET / POST / DELETE | Manage reusable preset `user_macros/<name>.json` |
-| `/api/profiles` | GET | List profiles and active profile |
-| `/api/profile/<name>` | GET / POST / DELETE | Read/save/delete `profiles/<name>.json` |
-| `/api/profile_active` | POST | Set default boot profile |
-| `/api/pins` | GET | Live physical button pressed states (`[0/1, ...]`) |
-| `/api/ble/clear_bond` | POST | Remove `ble_hid_key.py` pairing keys |
-| `/api/reboot` | POST | Trigger `machine.reset()` |
+<p align="center">
+  <img src="docs/screenshots/console-settings-light-zh.png" alt="System Settings Light ZH" width="820">
+</p>
 
 </details>
-
-#### LED Status
-
-| LED | Meaning |
-|-----|---------|
-| Solid, short blink every 5 s | BLE connected, working |
-| 500 ms alternating blink | BLE advertising, waiting for pairing |
-| Off (normal mode) | Idle power-save mode (`idle_sleep_min` active, 80 MHz) |
-| N rapid flashes | Switched to Profile #N |
-| 200 ms fast blink | Connecting to WiFi |
-| Solid (config mode) | Web server listening |
-| 80 ms fast blink (config mode) | Web server failed to listen (check `web_host` / `web_port`) |
-
-### Project Structure
-
-```
-blekey-8bit/
-├── main.py              # Main firmware: 6KRO HID, profiles, tap/hold, jitter, power-save
-├── macros.py            # HID event model, preset macro registry, custom macro conversion
-├── settings.py          # Config validation, atomic JSON storage, presets & profiles CRUD
-├── wifi_manager.py      # WiFi STA async connect + AP hotspot fallback
-├── web_config.py        # Non-blocking asyncio HTTP server + REST APIs
-├── web_config.html      # Web configuration console (v3.0, Light/Dark, EN/中文)
-├── macro_editor.html    # Macro editor & recorder (v3.0, Light/Dark, EN/中文)
-├── user_macros/         # Reusable custom presets (runtime, git-ignored)
-├── profiles/            # Multi-profile keymaps (runtime, git-ignored)
-├── settings.json        # Device settings (runtime, git-ignored)
-├── ble_hid_key.py       # BLE pairing keys (runtime, git-ignored)
-├── boot.py              # MicroPython boot file
-└── blekey-8bit.py       # Legacy firmware (hardware timer version)
-```
-
-### License
-
-MIT · Author: **NMB**
 
 ---
 
@@ -162,63 +43,73 @@ MIT · Author: **NMB**
 
 > **版本**：v3.0 · **作者**：NMB
 
-基于 **ESP32 + MicroPython** 的 **BLE HID 键盘/鼠标宏按键模拟器**，支持 **WiFi / AP 热点兜底配网**、**浏览器按键与鼠标录制**、**多图层配置切换**、**真 6 键无冲 (6KRO)** 以及 **中英双语 & 亮暗双色界面**。
+### 项目简介
 
-将物理按键连接到 ESP32 的 GPIO 引脚，即可将按键操作转换为蓝牙键盘/鼠标信号发送到已连接的计算机。
+**BLEKey-8Bit** 将连接到 ESP32 GPIO 的物理微动/机械轴开关转换为标准蓝牙低功耗（BLE HID）键盘与鼠标信号。无需每次改动都连接数据线重刷固件：长按触发组合键即可随时进入网页控制台，修改引脚映射、切换多层按键方案或直接录制自定义键鼠宏。
 
-### 核心功能 (v3.0)
+### 核心特性 (v3.0)
 
-- **真多键并发 (6KRO) 与标准键鼠模拟**：支持标准键盘按键、Ctrl/Shift/Alt/Win 组合键、鼠标点击/移动/滚轮，支持多键同时按住与单键独立释放
-- **单键短按 / 长按双功能 (Tap / Hold)**：每个物理按键可额外绑定一个「长按复用宏」，可调判定阈值 `tap_hold_ms`
-- **多种触发模式与随机抖动 (Jitter)**：支持单次触发、开关循环、长按执行、长按连发，并支持 `±0–500 ms` 随机延迟抖动
-- **多套按键图层 (Profiles)**：在 `profiles/<name>.json` 中保存多套键位方案，支持网页切换及物理组合键热切换（LED 闪烁次数提示当前图层）
-- **独立可复用自定义方案库**：自定义宏独立存储在 `user_macros/<name>.json`，可同时绑定给多个按键或在编辑器中作为模板载入
-- **在线宏录制与文本转宏**：纯浏览器端录制键盘组合键、独立修饰键及鼠标点击/滚轮（零 ESP32 算力开销），支持 ASCII 文本一键生成按键序列
-- **WiFi + AP 热点兜底配网**：未填 WiFi 或连接超时自动开启兜底热点（默认 `BLEKey-Setup`，IP `192.168.4.1`），彻底摆脱数据线改配置
-- **物理按键实时测试**：控制台点击「按键测试」后，按下实体键网页对应键帽实时高亮，快速排查接线
-- **一键导出 / 导入备份**：全量导出系统设置、自定义方案与多图层为 JSON，并支持安全恢复
-- **蓝牙与硬件调优**：支持自定义蓝牙名称、一键清除配对、去抖时长可调（5–50ms）、空闲自动降频省电（160MHz → 80MHz）
-- **双语双色现代化界面**：主控制台与宏编辑器均支持 亮/暗主题 与 中/英文 一键切换并持久化
+#### 输入与宏引擎
+- **真 6 键无冲 (6KRO) 与标准键鼠模拟**：支持常规键位、Ctrl / Shift / Alt / Win 修饰组合键、鼠标左/中/右键、相对位移及滚轮，支持多键同时按住与单键独立释放
+- **单键短按 / 长按双功能 (Tap / Hold)**：每个物理按键均可独立绑定「短按主宏」与「长按复用宏」，并支持自定义判定阈值 `tap_hold_ms`（150–3000 ms）
+- **四种触发模式与随机抖动 (Jitter)**：支持单次触发、开关循环、长按执行、长按连发，支持 `±0–500 ms` 随机延迟抖动
+- **多套按键图层 (Profiles)**：在 `profiles/<name>.json` 中保存多套键位方案，支持网页切换以及实体组合键热切换（板载 LED 闪烁次数提示当前图层序号）
 
-### 硬件要求
+#### 网页控制台与配网
+- **在线宏录制与文本转宏**：纯浏览器端实时录制键盘组合键、独立修饰键及鼠标点击/滚轮（零 ESP32 算力开销），并支持 ASCII 文本一键转换为按键序列
+- **独立可复用自定义方案库**：自定义宏独立存储为 `user_macros/<name>.json`，可同时绑定给多个按键或在编辑器中作为模板载入
+- **WiFi + AP 热点兜底配网**：未填 WiFi 或连接超时将自动开启兜底热点（默认 `BLEKey-Setup`，访问 `http://192.168.4.1/`），彻底摆脱 USB 数据线
+- **物理按键实时测试**：控制台开启「按键测试」后，按下实体键网页对应键帽实时高亮，接线排查一目了然
+- **一键导出 / 导入备份**：全量导出系统参数、自定义方案库与多图层为 `.json` 文件，支持安全校验与顺序导入恢复
+- **双语双色现代化界面**：主控制台与宏编辑器均支持 **亮/暗主题** 与 **中/英文** 一键切换并持久化记忆
 
-| 组件 | 规格 |
-|------|------|
-| 主控芯片 | ESP32（4MB+ 闪存） |
-| 固件要求 | MicroPython v1.25+（需包含 `ble_hid` 库） |
-| 物理按键 | 最多 10 个（默认配置） |
-| LED | 板载 LED（GPIO2） |
-| 连接线 | 按键接 GND，GPIO 引脚内部上拉输入 |
+#### 硬件与可靠性
+- **蓝牙与硬件调优**：支持自定义 BLE 广播名称、Web 端一键清除配对密钥、去抖时长可调（5–50 ms）以及空闲自动降频省电（160 MHz → 80 MHz）
+- **原子配置存储**：`settings.json` 与宏文件采用临时文件写入 + 损坏备份机制，降低掉电损坏风险
 
-### 引脚分配（默认）
+### 硬件要求与默认引脚
 
-可通过 Web 配置页面自由修改（内置 Flash 引脚 GPIO 6–11 拦截与重复/GND 冲突检测）。
+| 组件 | 规格说明 |
+|------|----------|
+| 主控芯片 | ESP32（4 MB+ Flash，带 BLE 与 WiFi） |
+| 固件要求 | MicroPython v1.25+（仓库 `bin/` 目录已附带包含 `ble_hid` 的预编译固件） |
+| 物理按键 | 默认支持 10 路（可按需删减或自由调整 GPIO） |
+| 状态指示灯 | 板载 LED（GPIO 2） |
+| 接线方式 | 按键一端接 GPIO（内部上拉），另一端接 GND 或预设软 GND 引脚 |
 
-| GPIO | 功能 | 默认宏 |
-|------|------|--------|
-| 5 | 按键 0 | F12_AUTO |
-| 18 | 按键 1 | F11_AUTO |
-| 26 | 按键 2 | T_AUTO |
-| 27 | 按键 3 | R_AUTO |
-| 12 | 按键 4 | W_SWITCH |
-| 13 | 按键 5 | LONG_SHIFT_T |
-| 23 | 按键 6 | UP |
-| 22 | 按键 7 | LEFT |
-| 32 | 按键 8 | RIGHT |
-| 33 | 按键 9 | DOWN |
-| 19/21/25 | GND 输出 | 接地参考 |
+Web 控制台内置引脚保护：拦截 ESP32 内部 SPI Flash 引脚（GPIO 6–11）、检查引脚重复与 GND 冲突，并在使用仅输入引脚（GPIO 34–39）时给出硬件上拉提示。
 
-### 快速开始
+| 按键序号 | 默认 GPIO | 默认宏 | 说明 |
+|:--------:|:---------:|--------|------|
+| 按键 1 (索引 0) | 5 | `F12_AUTO` | 默认配置模式触发键之一 |
+| 按键 2 (索引 1) | 18 | `F11_AUTO` | 默认配置模式触发键之一 |
+| 按键 3 (索引 2) | 26 | `T_AUTO` | — |
+| 按键 4 (索引 3) | 27 | `R_AUTO` | — |
+| 按键 5 (索引 4) | 12 | `W_SWITCH` | 开关循环示例 |
+| 按键 6 (索引 5) | 13 | `LONG_SHIFT_T` | 长按宏示例 |
+| 按键 7 (索引 6) | 23 | `UP` | 方向上 |
+| 按键 8 (索引 7) | 22 | `LEFT` | 方向左 |
+| 按键 9 (索引 8) | 32 | `RIGHT` | 方向右 |
+| 按键 10 (索引 9) | 33 | `DOWN` | 方向下 |
+| GND 参考 | 19 / 21 / 25 | 软 GND 输出 | 方便面包板就近接地 |
+
+### 快速上手
 
 #### 1. 烧录 MicroPython 固件
 
-将 MicroPython **v1.25+** 固件烧录到 ESP32（需包含 `ble_hid` 库）。
-
-#### 2. 上传文件
-
-使用 `mpremote` 或 `Thonny IDE`：
+仓库 [`bin/Generic_ESP32_lib-v1.25.0.bin`](bin/Generic_ESP32_lib-v1.25.0.bin) 已包含 MicroPython v1.25.0 及 `ble_hid` 驱动库，可直接使用 `esptool` 烧录（将 `COMx` 或 `/dev/ttyUSB0` 替换为实际串口）：
 
 ```bash
+esptool --chip esp32 --port COMx erase_flash
+esptool --chip esp32 --port COMx --baud 460800 write_flash -z 0x1000 bin/Generic_ESP32_lib-v1.25.0.bin
+```
+
+#### 2. 上传运行时文件
+
+使用 `mpremote`（或 Thonny IDE）将核心程序与网页资源上传至 ESP32 根目录：
+
+```bash
+mpremote cp boot.py :boot.py
 mpremote cp main.py :main.py
 mpremote cp macros.py :macros.py
 mpremote cp settings.py :settings.py
@@ -226,40 +117,271 @@ mpremote cp wifi_manager.py :wifi_manager.py
 mpremote cp web_config.py :web_config.py
 mpremote cp web_config.html :web_config.html
 mpremote cp macro_editor.html :macro_editor.html
-mpremote cp boot.py :boot.py
 ```
 
-> `settings.json`、`ble_hid_key.py`、`user_macros/` 和 `profiles/` 为设备运行时数据，已加入 `.gitignore`。
+> 设备运行过程中自动生成的 `settings.json`、`ble_hid_key.py`、`user_macros/` 与 `profiles/` 均已加入 `.gitignore`，不会污染代码仓库。
 
-#### 3. 首次配网
+#### 3. 首次配网与控制台访问
 
-1. 上电后 ESP32 开始 BLE 广播（默认设备名 `ble_keyboard_mouse`）
-2. 长按 **按键 0 + 按键 1** 3 秒进入配置模式
-3. LED 快闪连接 WiFi；若未配置或超时，设备会自动开启热点 **`BLEKey-Setup`**
-4. 浏览器访问 `http://<IP>/`（AP 模式下访问 `http://192.168.4.1/`）
-5. 配置 WiFi、按键、自定义方案或图层后，点击 **保存并重启** 生效
+1. 上电后 ESP32 自动开始 BLE 广播（默认设备名 `ble_keyboard_mouse`，可在控制台修改）
+2. 同时按住 **按键 1 + 按键 2（索引 0 + 1）** 约 **3 秒** 进入配置模式
+3. 设备尝试连接已保存的 WiFi；若尚未配置或连接超时，会自动启动兜底热点 **`BLEKey-Setup`**
+4. 手机或电脑连接同一 WiFi（或连接 `BLEKey-Setup` 热点），浏览器打开 `http://<设备IP>/`（热点模式下固定为 `http://192.168.4.1/`）
+5. 修改按键映射、录制宏或设置 WiFi 后，点击右上角 **保存并重启** 生效
 
-#### 4. LED 状态指示
+#### 4. 蓝牙配对与日常操作
 
-| LED 状态 | 含义 |
-|----------|------|
-| 常亮，每 5 秒短闪一次 | BLE 已连接，正常工作 |
-| 500ms 交替闪烁 | BLE 广播中，等待配对 |
-| 熄灭（工作模式） | 空闲省电模式（已降频至 80MHz，按任意键瞬间唤醒） |
-| 连续快闪 N 次 | 已切换到第 N 个图层 (Profile) |
-| 200ms 快速闪烁 | 正在连接 WiFi |
-| 常亮（配置模式） | Web 服务器已监听 |
-| 80ms 快速闪烁（配置模式） | Web 服务器未启动（检查 `web_host` / `web_port`） |
+- 在电脑/平板系统蓝牙中搜索并配对设备名，配对密钥会自动保存至 `ble_hid_key.py`，后续开机可自动重连
+- 如需更换主机或重新配对，可在 Web 控制台「蓝牙、硬件与网络参数」卡片中点击 **清除蓝牙配对**
+- 若配置了「图层切换组合键」，工作模式下同时按下即可循环切换 Profile 图层
 
-### 宏类型参考
+### 宏触发模式与 LED 状态参考
 
-| 模式 | long_press | auto_interval | 行为 |
-|:----:|:----------:|:-------------:|------|
-| 单击 | 0 | 0 | 按下执行一次事件序列 |
-| 开关 | 0 | >0 | 按一次开启自动重复，再按一次关闭 |
-| 长按 | 1 | 0 | 按住持续执行（需自行控制循环） |
-| 长按自动 | 1 | >0 | 按住时以固定间隔循环执行，松开停止 |
+#### 宏触发模式
 
-## License
+| 模式 | `long_press` | `auto_interval` | 行为说明 |
+|:----:|:------------:|:---------------:|----------|
+| 单击 | 0 | 0 | 按下执行一次完整事件序列 |
+| 开关 | 0 | > 0 | 按一次开启周期重复，再按一次停止 |
+| 长按 | 1 | 0 | 按住持续执行（直到松开触发 `cancel` 释放） |
+| 长按连发 | 1 | > 0 | 按住期间按固定间隔循环执行，松开即停 |
 
-MIT · 作者：**NMB**
+#### 板载 LED 状态指示
+
+| LED 状态 | 含义说明 |
+|----------|----------|
+| 常亮，每 5 秒短闪一次 | BLE 已连接，工作正常 |
+| 500 ms 交替闪烁 | BLE 广播中，等待主机配对/回连 |
+| 熄灭（工作模式） | 已进入空闲降频省电（80 MHz），按任意物理键瞬间唤醒 |
+| 连续快闪 N 次 | 物理热切换至第 N 个图层 (Profile) |
+| 200 ms 快速闪烁 | 配置模式正在连接 WiFi |
+| 常亮（配置模式） | Web 控制台已就绪并监听请求 |
+| 80 ms 急促闪烁（配置模式） | Web 服务器启动失败（请检查 `web_host` / `web_port`） |
+
+### Web REST API 参考 (v3.0)
+
+<details>
+<summary>点击展开完整 API 端点列表</summary>
+
+| 端点 | 方法 | 说明 |
+|------|------|------|
+| `/` | `GET` | 返回主控制台 `web_config.html` |
+| `/editor` | `GET` | 返回在线宏编辑器 `macro_editor.html` |
+| `/api/settings` | `GET` / `POST` | 读取/保存全局配置、内置宏列表、图层列表与网络状态 |
+| `/api/button/<idx>` | `POST` | 单键配置保存（支持 `profile` 图层及 `hold_macro` 长按宏） |
+| `/api/custom_macros` | `GET` | 获取可复用自定义宏方案摘要列表 |
+| `/api/custom_macro/<name>` | `GET` / `POST` / `DELETE` | 读取、保存或删除 `user_macros/<name>.json` |
+| `/api/profiles` | `GET` | 获取全部图层名称与当前默认启动图层 |
+| `/api/profile/<name>` | `GET` / `POST` / `DELETE` | 读取、保存或删除 `profiles/<name>.json` |
+| `/api/profile_active` | `POST` | 设定开机默认激活图层 |
+| `/api/pins` | `GET` | 返回所有物理按键当前实时状态 (`[0/1, ...]`) |
+| `/api/macros` | `GET` | 获取内置宏名称列表 |
+| `/api/macro/<name>` | `GET` | 获取指定内置宏的事件明细（用于编辑器加载模板） |
+| `/api/ble/clear_bond` | `POST` | 清除本地 `ble_hid_key.py` 配对密钥 |
+| `/api/reboot` | `POST` | 触发 ESP32 软件重启 (`machine.reset()`) |
+
+</details>
+
+### 项目目录结构
+
+```text
+blekey-8bit/
+├── bin/
+│   └── Generic_ESP32_lib-v1.25.0.bin  # 预编译 MicroPython v1.25.0 固件（含 ble_hid）
+├── docs/
+│   └── screenshots/                   # Web 控制台与宏编辑器中英/亮暗截图
+├── main.py                            # 主固件：6KRO HID、多图层、Tap/Hold、Jitter、省电降频
+├── macros.py                          # HID 事件模型、内置预设宏、自定义宏校验与转换
+├── settings.py                        # 配置校验、原子 JSON 存储、预设库与图层 CRUD
+├── wifi_manager.py                    # 异步 WiFi STA 连接与 AP 热点自动兜底
+├── web_config.py                      # 非阻塞 asyncio Web 服务器与 REST API
+├── web_config.html                    # Web 配置控制台（v3.0，离线零依赖，双语双色）
+├── macro_editor.html                  # 在线宏录制与编辑器（v3.0，离线零依赖，双语双色）
+├── boot.py                            # MicroPython 启动引导脚本
+├── ble_hid_key.example.py             # BLE 配对密钥文件格式示例
+├── blekey-8bit.py                     # 旧版固件存档（硬件定时器方案）
+├── CODE_WIKI.md                       # 详细架构说明与开发文档
+└── README.md                          # 项目主页说明
+```
+
+### 常见问题与注意事项
+
+- **GPIO 34–39 无法触发？**：ESP32 的 GPIO 34–39 为仅输入引脚且**无内部上拉电阻**；若使用这些引脚接按键，必须外接 10 kΩ 上拉电阻到 3.3 V。
+- **忘记 WiFi 密码或更换网络无法访问网页？**：长按配置模式触发键后，等待约 10 秒连接超时，设备会自动开启 `BLEKey-Setup` 热点，连接后访问 `http://192.168.4.1/` 即可重新配网。
+- **固件升级或换板迁移**：升级前先在「系统与 WiFi → 配置备份与恢复」点击 **导出全部配置 (.json)**，新设备刷好后直接 **导入恢复配置** 即可还原全部图层与自定义宏。
+
+---
+
+## English
+
+> **Version**: v3.0 · **Author**: NMB
+
+### Overview
+
+**BLEKey-8Bit** turns physical switches wired to an ESP32 into a **Bluetooth Low Energy (BLE HID) keyboard and mouse macro keypad**. Daily customization requires no USB cable or firmware re-flashing: hold the trigger combo at any time to launch the on-device Web Console, remap GPIO pins, manage multiple keymap layers, or record new keyboard/mouse macros right inside your browser.
+
+### Features (v3.0)
+
+#### Input & Macro Engine
+- **True 6-Key Rollover (6KRO) & Mouse Emulation**: full standard key mapping, Ctrl / Shift / Alt / Win combos, mouse clicks, relative movement, and scroll wheel with independent key release
+- **Per-Key Tap / Hold Dual Functions**: assign an optional secondary `hold_macro` per button with configurable `tap_hold_ms` threshold (150–3000 ms)
+- **4 Trigger Modes & Random Delay Jitter**: single shot, toggle loop, hold-to-run, and hold-to-repeat, plus optional random timing jitter (`jitter_ms`, `±0–500 ms`)
+- **Multi-Profile Keymap Layers**: store multiple layouts in `profiles/<name>.json` and switch via the Web Console or a physical button combo with LED flash count feedback
+
+#### Web Console & Provisioning
+- **Browser Macro Recorder & Text-to-Macro**: capture keyboard combos, standalone modifiers, and mouse clicks/wheel directly in the browser (zero ESP32 CPU overhead), or convert ASCII snippets into key sequences in one click
+- **Reusable Custom Preset Library**: save macros independently under `user_macros/<name>.json`, assign one preset across multiple buttons, or load presets as templates
+- **WiFi + AP Hotspot Fallback**: if WiFi is unconfigured or times out, automatically launches an AP hotspot (`BLEKey-Setup` at `http://192.168.4.1/`)
+- **Hardware Pin Live Tester**: toggle **Pin Test** in the console to highlight buttons in real time as you press physical switches
+- **Backup & Restore**: one-click full JSON export/import covering global settings, custom presets, and all profiles
+- **Modern Bilingual Dual-Theme UI**: synchronized **Light / Dark** themes and **English / 简体中文** switching persisted across both pages with zero external CDN dependencies
+
+#### Hardware & Reliability
+- **BLE & Power Tuning**: customizable BLE advertising name, one-click bond clearing, configurable debounce (`5–50 ms`), and idle CPU downclocking (`160 MHz → 80 MHz`)
+- **Atomic Persistence**: temporary-file write + backup recovery prevents config corruption on sudden power loss
+
+### Requirements & Default Pin Map
+
+| Item | Specification |
+|------|---------------|
+| MCU | ESP32 (4 MB+ Flash, BLE + WiFi) |
+| Firmware | MicroPython v1.25+ (pre-built binary with `ble_hid` included in `bin/`) |
+| Buttons | Up to 10 by default (freely configurable) |
+| Status LED | Onboard LED (GPIO 2) |
+| Wiring | Switches wired between GPIO (internal pull-up) and GND |
+
+The Web Console automatically blocks internal SPI Flash pins (**GPIO 6–11**), checks duplicate/GND conflicts, and warns on input-only pins (**GPIO 34–39**, which lack internal pull-ups).
+
+| Button | Default GPIO | Default Macro | Notes |
+|:------:|:------------:|---------------|-------|
+| Button 1 (Idx 0) | 5 | `F12_AUTO` | Default config mode trigger key |
+| Button 2 (Idx 1) | 18 | `F11_AUTO` | Default config mode trigger key |
+| Button 3 (Idx 2) | 26 | `T_AUTO` | — |
+| Button 4 (Idx 3) | 27 | `R_AUTO` | — |
+| Button 5 (Idx 4) | 12 | `W_SWITCH` | Toggle repeat example |
+| Button 6 (Idx 5) | 13 | `LONG_SHIFT_T` | Hold macro example |
+| Button 7 (Idx 6) | 23 | `UP` | Up arrow |
+| Button 8 (Idx 7) | 22 | `LEFT` | Left arrow |
+| Button 9 (Idx 8) | 32 | `RIGHT` | Right arrow |
+| Button 10 (Idx 9) | 33 | `DOWN` | Down arrow |
+| GND Reference | 19 / 21 / 25 | Software GND | Convenient ground pins |
+
+### Quick Start
+
+#### 1. Flash MicroPython Firmware
+
+A pre-built MicroPython **v1.25.0** binary containing `ble_hid` is included at [`bin/Generic_ESP32_lib-v1.25.0.bin`](bin/Generic_ESP32_lib-v1.25.0.bin):
+
+```bash
+esptool --chip esp32 --port COMx erase_flash
+esptool --chip esp32 --port COMx --baud 460800 write_flash -z 0x1000 bin/Generic_ESP32_lib-v1.25.0.bin
+```
+
+#### 2. Upload Runtime Files
+
+Using `mpremote` (or Thonny IDE):
+
+```bash
+mpremote cp boot.py :boot.py
+mpremote cp main.py :main.py
+mpremote cp macros.py :macros.py
+mpremote cp settings.py :settings.py
+mpremote cp wifi_manager.py :wifi_manager.py
+mpremote cp web_config.py :web_config.py
+mpremote cp web_config.html :web_config.html
+mpremote cp macro_editor.html :macro_editor.html
+```
+
+> Runtime files (`settings.json`, `ble_hid_key.py`, `user_macros/`, and `profiles/`) live on the device flash and are ignored by Git.
+
+#### 3. Configure WiFi (or Use Fallback AP)
+
+1. Power on the ESP32; it starts BLE advertising as `ble_keyboard_mouse` (or your custom `ble_name`).
+2. Hold **Button 1 + Button 2 (Index 0 + 1)** for **3 s** to enter configuration mode.
+3. The device tries connecting to WiFi; if unconfigured or timed out, it starts AP hotspot **`BLEKey-Setup`**.
+4. Open `http://<IP>/` (or `http://192.168.4.1/` when connected to `BLEKey-Setup`).
+5. Customize pins, macros, presets, or profiles, then click **Save & Reboot**.
+
+#### 4. Pair with Your Host
+
+- Search for the device in your OS Bluetooth settings and pair. Keys are persisted in `ble_hid_key.py` for automatic reconnect.
+- To pair with a different computer, clear saved keys in the Web Console via **Clear BLE Bond**.
+
+### Trigger Modes & LED Status
+
+#### Trigger Modes
+
+| Mode | `long_press` | `auto_interval` | Behavior |
+|:----:|:------------:|:---------------:|----------|
+| Single Shot | 0 | 0 | Runs the event sequence once per press |
+| Toggle Repeat | 0 | > 0 | Press once to start looping, press again to stop |
+| Hold Macro | 1 | 0 | Runs continuously while held (`cancel` releases on key-up) |
+| Hold Repeat | 1 | > 0 | Repeats at fixed interval while held, stops on release |
+
+#### Onboard LED Indicators
+
+| LED Pattern | Meaning |
+|-------------|---------|
+| Solid, brief blink every 5 s | BLE connected and active |
+| 500 ms alternating blink | BLE advertising, waiting for pairing/reconnect |
+| Off (normal mode) | Idle power-save mode (80 MHz); any key wakes instantly |
+| N rapid flashes | Switched to Profile #N |
+| 200 ms fast blink | Connecting to WiFi |
+| Solid (config mode) | Web server listening |
+| 80 ms rapid blink (config mode) | Web server failed to bind (check `web_host` / `web_port`) |
+
+### Web REST API Reference (v3.0)
+
+<details>
+<summary>Expand full v3.0 REST API endpoints</summary>
+
+| Endpoint | Methods | Description |
+|----------|---------|-------------|
+| `/` | `GET` | Serve `web_config.html` |
+| `/editor` | `GET` | Serve `macro_editor.html` |
+| `/api/settings` | `GET` / `POST` | Read/save global settings, macro list, profiles, and network mode |
+| `/api/button/<idx>` | `POST` | Single-button config save (supports `profile` and `hold_macro`) |
+| `/api/custom_macros` | `GET` | List reusable preset summaries |
+| `/api/custom_macro/<name>` | `GET` / `POST` / `DELETE` | Read, save, or delete `user_macros/<name>.json` |
+| `/api/profiles` | `GET` | List available profiles and active default profile |
+| `/api/profile/<name>` | `GET` / `POST` / `DELETE` | Read, save, or delete `profiles/<name>.json` |
+| `/api/profile_active` | `POST` | Set boot default profile |
+| `/api/pins` | `GET` | Live physical button pressed states (`[0/1, ...]`) |
+| `/api/macros` | `GET` | List built-in macro names |
+| `/api/macro/<name>` | `GET` | Inspect a built-in macro definition |
+| `/api/ble/clear_bond` | `POST` | Delete stored `ble_hid_key.py` pairing keys |
+| `/api/reboot` | `POST` | Trigger `machine.reset()` |
+
+</details>
+
+### Project Structure
+
+```text
+blekey-8bit/
+├── bin/
+│   └── Generic_ESP32_lib-v1.25.0.bin  # Pre-built MicroPython v1.25.0 firmware (with ble_hid)
+├── docs/
+│   └── screenshots/                   # Bilingual Light/Dark UI screenshots
+├── main.py                            # Main firmware: 6KRO HID, profiles, tap/hold, jitter, power-save
+├── macros.py                          # HID event model, built-in macros, custom macro validation
+├── settings.py                        # Config validation, atomic JSON storage, presets & profiles CRUD
+├── wifi_manager.py                    # Async WiFi STA connect + AP hotspot fallback
+├── web_config.py                      # Non-blocking asyncio HTTP server + REST APIs
+├── web_config.html                    # Web configuration console (v3.0, zero-CDN, bilingual dual-theme)
+├── macro_editor.html                  # Online macro recorder & editor (v3.0, zero-CDN, bilingual dual-theme)
+├── boot.py                            # MicroPython boot script
+├── ble_hid_key.example.py             # Example BLE bond key file format
+├── blekey-8bit.py                     # Legacy firmware (hardware timer version)
+├── CODE_WIKI.md                       # Detailed architecture & developer documentation
+└── README.md                          # Project documentation
+```
+
+### Troubleshooting & Notes
+
+- **GPIO 34–39 not responding?** On ESP32, GPIO 34–39 are input-only and **have no internal pull-up resistors**. Add external 10 kΩ pull-up resistors to 3.3 V if using those pins.
+- **Locked out after changing WiFi?** Hold the config trigger combo and wait ~10 s for STA timeout; the device automatically launches `BLEKey-Setup` at `http://192.168.4.1/`.
+- **Migrating to a new board**: Export a `.json` backup via **System & WiFi → Backup & Restore** before flashing or swapping hardware, then import it back with one click.
+
+---
+
+MIT License · Author: **NMB**
