@@ -64,8 +64,9 @@ An **ESP32 + MicroPython BLE HID keyboard & mouse macro keypad** featuring brows
 - **双语双色现代化界面**：主控制台与宏编辑器均支持 **亮/暗主题** 与 **中/英文** 一键切换并持久化记忆
 
 #### 硬件与可靠性
-- **蓝牙与硬件调优**：支持自定义 BLE 广播名称、Web 端一键清除配对密钥、去抖时长可调（5–50 ms）以及空闲自动降频省电（160 MHz → 80 MHz）
-- **原子配置存储**：`settings.json` 与宏文件采用临时文件写入 + 损坏备份机制，降低掉电损坏风险
+- **蓝牙与硬件调优**：支持自定义 BLE 广播名称（UTF-8 ≤18 字节安全截断）、Web 端一键清除配对密钥、去抖时长可调（5–50 ms）以及空闲自动降频省电（160 MHz → 80 MHz）
+- **双模式重启隔离与 Gzip 预压缩**：BLE 模式与 Web 配置模式通过 `.config_mode` 一次性标志独立重启运行，彻底规避经典款 ESP32 共享堆内存耗尽；配置模式空闲 10 分钟自动重启回 BLE；支持 `.html.gz` 预压缩，页面传输体积缩减约 70%
+- **原子配置存储**：`settings.json`、`ble_hid_key.py` 与宏文件采用临时文件写入 + 损坏备份与自动恢复机制，降低掉电损坏风险
 
 ### 硬件要求与默认引脚
 
@@ -106,28 +107,38 @@ esptool --chip esp32 --port COMx --baud 460800 write_flash -z 0x1000 bin/Generic
 
 #### 2. 上传运行时文件
 
-使用 `mpremote`（或 Thonny IDE）将核心程序与网页资源上传至 ESP32 根目录：
+使用 `mpremote`（或 Thonny IDE）将运行时程序与网页资源上传至 ESP32 根目录：
 
 ```bash
-mpremote cp boot.py :boot.py
-mpremote cp main.py :main.py
-mpremote cp macros.py :macros.py
-mpremote cp settings.py :settings.py
-mpremote cp wifi_manager.py :wifi_manager.py
-mpremote cp web_config.py :web_config.py
-mpremote cp web_config.html :web_config.html
-mpremote cp macro_editor.html :macro_editor.html
+# （可选）预压缩 HTML，显著加快 ESP32 网页加载速度（缺失 .gz 时自动回退到 .html）
+python tools/build_gz.py
+
+# 上传运行时文件（将 COMx 替换为实际串口）
+mpremote connect COMx \
+  fs cp boot.py :boot.py + \
+  fs cp main.py :main.py + \
+  fs cp ble_app.py :ble_app.py + \
+  fs cp config_app.py :config_app.py + \
+  fs cp hid_device.py :hid_device.py + \
+  fs cp macros.py :macros.py + \
+  fs cp settings.py :settings.py + \
+  fs cp wifi_manager.py :wifi_manager.py + \
+  fs cp web_config.py :web_config.py + \
+  fs cp web_config.html :web_config.html + \
+  fs cp web_config.html.gz :web_config.html.gz + \
+  fs cp macro_editor.html :macro_editor.html + \
+  fs cp macro_editor.html.gz :macro_editor.html.gz
 ```
 
-> 设备运行过程中自动生成的 `settings.json`、`ble_hid_key.py`、`user_macros/` 与 `profiles/` 均已加入 `.gitignore`，不会污染代码仓库。
+> 增量升级时**只覆盖上述代码与网页文件**，设备 Flash 中自动生成的 `settings.json`、`ble_hid_key.py`、`user_macros/` 与 `profiles/` 请保留不动（它们均已加入 `.gitignore`，不会污染代码仓库）。
 
 #### 3. 首次配网与控制台访问
 
 1. 上电后 ESP32 自动开始 BLE 广播（默认设备名 `ble_keyboard_mouse`，可在控制台修改）
-2. 同时按住 **按键 1 + 按键 2（索引 0 + 1）** 约 **3 秒** 进入配置模式
+2. 同时按住 **按键 1 + 按键 2（索引 0 + 1）** 约 **3 秒**，设备会自动保存配对信息并快速重启（约 2–3 秒）进入干净堆的独立配置模式
 3. 设备尝试连接已保存的 WiFi；若尚未配置或连接超时，会自动启动兜底热点 **`BLEKey-Setup`**
 4. 手机或电脑连接同一 WiFi（或连接 `BLEKey-Setup` 热点），浏览器打开 `http://<设备IP>/`（热点模式下固定为 `http://192.168.4.1/`）
-5. 修改按键映射、录制宏或设置 WiFi 后，点击右上角 **保存并重启** 生效
+5. 修改按键映射、录制宏或设置 WiFi 后，点击右上角 **保存并重启** 生效（再次长按触发键，或空闲超过 10 分钟，也会自动重启回 BLE 正常模式）
 
 #### 4. 蓝牙配对与日常操作
 
@@ -189,23 +200,32 @@ blekey-8bit/
 ├── bin/
 │   └── Generic_ESP32_lib-v1.25.0.bin  # 预编译 MicroPython v1.25.0 固件（含 ble_hid）
 ├── docs/
+│   ├── esp32-dev-notes.md             # ESP32 双堆隔离、BLE IRQ、GPIO 与调试注意事项
 │   └── screenshots/                   # Web 控制台与宏编辑器中英/亮暗截图
-├── main.py                            # 主固件：6KRO HID、多图层、Tap/Hold、Jitter、省电降频
+├── tests/                             # 桌面端单元测试（mock MicroPython 环境）
+├── tools/
+│   └── build_gz.py                    # 确定性 HTML Gzip 预压缩脚本
+├── boot.py                            # MicroPython 启动引导脚本
+├── main.py                            # 极简启动分发器（消费 .config_mode 隔离双模式）
+├── ble_app.py                         # BLE 正常模式：扫描、多图层、Tap/Hold、Jitter、省电降频
+├── config_app.py                      # 独立配置模式：WiFi/AP 连接与 Web 服务（不加载 BLE）
+├── hid_device.py                      # 引用计数 6KRO BLE HID 封装与延迟原子配对存储
 ├── macros.py                          # HID 事件模型、内置预设宏、自定义宏校验与转换
 ├── settings.py                        # 配置校验、原子 JSON 存储、预设库与图层 CRUD
 ├── wifi_manager.py                    # 异步 WiFi STA 连接与 AP 热点自动兜底
-├── web_config.py                      # 非阻塞 asyncio Web 服务器与 REST API
+├── web_config.py                      # 非阻塞 asyncio Web 服务器、Gzip 下发与 REST API
 ├── web_config.html                    # Web 配置控制台（v3.0，离线零依赖，双语双色）
 ├── macro_editor.html                  # 在线宏录制与编辑器（v3.0，离线零依赖，双语双色）
-├── boot.py                            # MicroPython 启动引导脚本
 ├── ble_hid_key.example.py             # BLE 配对密钥文件格式示例
 ├── blekey-8bit.py                     # 旧版固件存档（硬件定时器方案）
 ├── CODE_WIKI.md                       # 详细架构说明与开发文档
 └── README.md                          # 项目主页说明
 ```
 
-### 常见问题与注意事项
+### 常见问题与开发注意事项
 
+- **ESP32 实机开发必读**：关于经典款 ESP32 **双堆内存与重启隔离红线**、MicroPython v1.25 **BLE IRQ 常量核对**、GPIO 限制、Gzip 预压缩与 `mpremote` 增量部署/串口复位陷阱，详见 [`docs/esp32-dev-notes.md`](docs/esp32-dev-notes.md)。
+- **本地单元测试**：改动固件或宏逻辑后可先在电脑运行 `python -m unittest discover -s tests -v` 做快速回归。
 - **GPIO 34–39 无法触发？**：ESP32 的 GPIO 34–39 为仅输入引脚且**无内部上拉电阻**；若使用这些引脚接按键，必须外接 10 kΩ 上拉电阻到 3.3 V。
 - **忘记 WiFi 密码或更换网络无法访问网页？**：长按配置模式触发键后，等待约 10 秒连接超时，设备会自动开启 `BLEKey-Setup` 热点，连接后访问 `http://192.168.4.1/` 即可重新配网。
 - **固件升级或换板迁移**：升级前先在「系统与 WiFi → 配置备份与恢复」点击 **导出全部配置 (.json)**，新设备刷好后直接 **导入恢复配置** 即可还原全部图层与自定义宏。
@@ -237,8 +257,9 @@ blekey-8bit/
 - **Modern Bilingual Dual-Theme UI**: synchronized **Light / Dark** themes and **English / 简体中文** switching persisted across both pages with zero external CDN dependencies
 
 #### Hardware & Reliability
-- **BLE & Power Tuning**: customizable BLE advertising name, one-click bond clearing, configurable debounce (`5–50 ms`), and idle CPU downclocking (`160 MHz → 80 MHz`)
-- **Atomic Persistence**: temporary-file write + backup recovery prevents config corruption on sudden power loss
+- **BLE & Power Tuning**: customizable BLE advertising name (UTF-8 ≤18-byte safe truncation), one-click bond clearing, configurable debounce (`5–50 ms`), and idle CPU downclocking (`160 MHz → 80 MHz`)
+- **Clean-Heap Dual-Mode Isolation & Gzip Pre-Compression**: BLE and Web Config run in isolated reboots via a one-shot `.config_mode` flag to prevent classic ESP32 heap exhaustion; config mode auto-reboots back to BLE after 10 min idle, and optional `.html.gz` assets cut page transfers by ~70%
+- **Atomic Persistence**: temporary-file write + backup recovery prevents config corruption on sudden power loss (`settings.json`, `ble_hid_key.py`, macros, and profiles)
 
 ### Requirements & Default Pin Map
 
@@ -282,25 +303,35 @@ esptool --chip esp32 --port COMx --baud 460800 write_flash -z 0x1000 bin/Generic
 Using `mpremote` (or Thonny IDE):
 
 ```bash
-mpremote cp boot.py :boot.py
-mpremote cp main.py :main.py
-mpremote cp macros.py :macros.py
-mpremote cp settings.py :settings.py
-mpremote cp wifi_manager.py :wifi_manager.py
-mpremote cp web_config.py :web_config.py
-mpremote cp web_config.html :web_config.html
-mpremote cp macro_editor.html :macro_editor.html
+# (Optional) Pre-compress HTML assets for faster loading (auto-falls back to .html if absent)
+python tools/build_gz.py
+
+# Upload runtime files (replace COMx with your serial port)
+mpremote connect COMx \
+  fs cp boot.py :boot.py + \
+  fs cp main.py :main.py + \
+  fs cp ble_app.py :ble_app.py + \
+  fs cp config_app.py :config_app.py + \
+  fs cp hid_device.py :hid_device.py + \
+  fs cp macros.py :macros.py + \
+  fs cp settings.py :settings.py + \
+  fs cp wifi_manager.py :wifi_manager.py + \
+  fs cp web_config.py :web_config.py + \
+  fs cp web_config.html :web_config.html + \
+  fs cp web_config.html.gz :web_config.html.gz + \
+  fs cp macro_editor.html :macro_editor.html + \
+  fs cp macro_editor.html.gz :macro_editor.html.gz
 ```
 
-> Runtime files (`settings.json`, `ble_hid_key.py`, `user_macros/`, and `profiles/`) live on the device flash and are ignored by Git.
+> When upgrading, **overwrite only the runtime code and HTML files above**. User files on flash (`settings.json`, `ble_hid_key.py`, `user_macros/`, and `profiles/`) should be kept intact (and are ignored by Git).
 
 #### 3. Configure WiFi (or Use Fallback AP)
 
 1. Power on the ESP32; it starts BLE advertising as `ble_keyboard_mouse` (or your custom `ble_name`).
-2. Hold **Button 1 + Button 2 (Index 0 + 1)** for **3 s** to enter configuration mode.
+2. Hold **Button 1 + Button 2 (Index 0 + 1)** for **3 s**; the board flushes pairing data and does a quick clean reboot (~2–3 s) into isolated configuration mode.
 3. The device tries connecting to WiFi; if unconfigured or timed out, it starts AP hotspot **`BLEKey-Setup`**.
 4. Open `http://<IP>/` (or `http://192.168.4.1/` when connected to `BLEKey-Setup`).
-5. Customize pins, macros, presets, or profiles, then click **Save & Reboot**.
+5. Customize pins, macros, presets, or profiles, then click **Save & Reboot** (holding the trigger combo again or 10 min of HTTP inactivity also reboots back into BLE mode).
 
 #### 4. Pair with Your Host
 
@@ -361,23 +392,32 @@ blekey-8bit/
 ├── bin/
 │   └── Generic_ESP32_lib-v1.25.0.bin  # Pre-built MicroPython v1.25.0 firmware (with ble_hid)
 ├── docs/
+│   ├── esp32-dev-notes.md             # ESP32 heap isolation, BLE IRQ, GPIO & debugging notes (ZH)
 │   └── screenshots/                   # Bilingual Light/Dark UI screenshots
-├── main.py                            # Main firmware: 6KRO HID, profiles, tap/hold, jitter, power-save
+├── tests/                             # Desktop unit tests (mocked MicroPython environment)
+├── tools/
+│   └── build_gz.py                    # Deterministic HTML gzip pre-compression helper
+├── boot.py                            # MicroPython boot script
+├── main.py                            # Lightweight mode dispatcher (consumes .config_mode flag)
+├── ble_app.py                         # BLE normal mode: scan, profiles, tap/hold, jitter, power-save
+├── config_app.py                      # Isolated config mode: WiFi/AP + Web server (no BLE imports)
+├── hid_device.py                      # Ref-counted 6KRO BLE HID + deferred atomic bonding storage
 ├── macros.py                          # HID event model, built-in macros, custom macro validation
 ├── settings.py                        # Config validation, atomic JSON storage, presets & profiles CRUD
 ├── wifi_manager.py                    # Async WiFi STA connect + AP hotspot fallback
-├── web_config.py                      # Non-blocking asyncio HTTP server + REST APIs
+├── web_config.py                      # Non-blocking asyncio HTTP server, gzip serving & REST APIs
 ├── web_config.html                    # Web configuration console (v3.0, zero-CDN, bilingual dual-theme)
 ├── macro_editor.html                  # Online macro recorder & editor (v3.0, zero-CDN, bilingual dual-theme)
-├── boot.py                            # MicroPython boot script
 ├── ble_hid_key.example.py             # Example BLE bond key file format
 ├── blekey-8bit.py                     # Legacy firmware (hardware timer version)
 ├── CODE_WIKI.md                       # Detailed architecture & developer documentation
 └── README.md                          # Project documentation
 ```
 
-### Troubleshooting & Notes
+### Troubleshooting & Developer Notes
 
+- **ESP32 hardware & firmware notes (ZH)**: see [`docs/esp32-dev-notes.md`](docs/esp32-dev-notes.md) for classic ESP32 dual-heap isolation rules, verified MicroPython v1.25 BLE IRQ constants, GPIO red lines, gzip asset workflow, and serial/CP210x debugging pitfalls.
+- **Desktop unit tests**: run `python -m unittest discover -s tests -v` before deploying firmware changes.
 - **GPIO 34–39 not responding?** On ESP32, GPIO 34–39 are input-only and **have no internal pull-up resistors**. Add external 10 kΩ pull-up resistors to 3.3 V if using those pins.
 - **Locked out after changing WiFi?** Hold the config trigger combo and wait ~10 s for STA timeout; the device automatically launches `BLEKey-Setup` at `http://192.168.4.1/`.
 - **Migrating to a new board**: Export a `.json` backup via **System & WiFi → Backup & Restore** before flashing or swapping hardware, then import it back with one click.

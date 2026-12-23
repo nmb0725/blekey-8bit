@@ -104,6 +104,7 @@ body{margin:0;min-height:100vh;background-color:var(--bg);background-image:var(-
 .b-trig{background:var(--acc-bg);color:var(--acc);border:1px solid var(--acc-bd)}
 .b-user{background:var(--pur-bg);color:var(--pur);border:1px solid var(--pur-bd)}
 .b-cust{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-bd)}
+.b-hold{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-bd)}
 input[type=text],input[type=number],input[type=password],select{
   width:100%;height:34px;padding:0 10px;background-color:var(--inp);border:1px solid var(--bd);color:var(--txt);border-radius:8px;font-size:12.5px;outline:none;transition:border-color .15s,box-shadow .15s
 }
@@ -273,8 +274,8 @@ input.warn{border-color:var(--warn)}
       </div>
       <div class="fgrid">
         <div class="field">
-          <label data-i18n="lblBleName">蓝牙设备名称 (1–20 字符)</label>
-          <input id="blename" type="text" maxlength="20" placeholder="ble_keyboard_mouse">
+          <label data-i18n="lblBleName">蓝牙设备名称 (1–18 字节 UTF-8)</label>
+          <input id="blename" type="text" maxlength="18" placeholder="ble_keyboard_mouse">
         </div>
         <div class="field">
           <label data-i18n="lblLongPress">触发长按时长 (ms)</label>
@@ -384,7 +385,7 @@ var I18N={
     profSwTitle:'图层切换组合键 (Profiles)',
     profSwHint:'工作模式下同时按下所选按键即可循环切换图层（LED 闪烁次数表示当前第几图层）；不选则禁用物理切换。',
     hwTitle:'蓝牙、硬件与网络参数',clearBond:'清除蓝牙配对',
-    lblBleName:'蓝牙设备名称 (1–20 字符)',lblLongPress:'触发长按时长 (ms)',
+    lblBleName:'蓝牙设备名称 (1–18 字节 UTF-8)',lblLongPress:'触发长按时长 (ms)',
     lblDebounce:'按键去抖时长 (5–50 ms)',lblTapHold:'短按/长按判定阈值 (150–3000 ms)',
     lblIdleSleep:'空闲省电降频 (分钟, 0=关闭)',lblWebPort:'Web 端口 (1–65535)',
     lblWebHost:'Web 监听地址',lblGnd:'GND 参考引脚 (只读)',
@@ -409,7 +410,7 @@ var I18N={
     profDelConfirm:'确定删除图层「{0}」吗？',profDelOk:'已删除图层「{0}」',profDelFail:'删除失败: {0}',
     grpBase:'基础',optDis:'DISABLED (禁用)',optDisHold:'DISABLED (无长按复用)',optCustom:'CUSTOM (本键独立自定义)',
     grpUser:'我的自定义方案 (可多键共用)',grpBuiltIn:'内置宏',
-    bdgTrig:'触发',bdgShared:'共享',bdgSteps:'{0}步',bdgHold:'长按',bdgHoldTitle:'已配置长按复用',
+    bdgTrig:'触发',bdgShared:'共享',bdgSteps:'{0}步',bdgHold:'长按',bdgHoldTitle:'已配置长按复用',holdTag:'(长按)',
     btnTitle:'按键 {0}',holdBtn:'长按',holdBtnTitle:'配置长按复用宏',editBtn:'✎ 编辑',holdLbl:'长按复用 (Hold):',
     presetEmpty:'还没有保存的自定义方案。\n点击右上角「+ 新建方案」，或在任意按键的宏编辑器中录制后点「保存为可复用方案」。',
     evCount:'{0} 条事件',cancelRel:'松开中断: {0}',on:'开',off:'关',
@@ -424,7 +425,7 @@ var I18N={
     pinGnd:'GPIO {0} 与 GND 引脚冲突',pinDup:'GPIO {0} 与其他按键重复',
     pinNoPull:'警告：GPIO {0} 无内部上拉电阻，需外接上拉',pinLed:'提示：GPIO 2 为板载 LED 引脚',
     btnErrPrefix:'按键 {0}: {1}',rangeErr:'{0}需在 {1}–{2} 之间',
-    needTrig:'请至少选择 1 个触发键',badBleName:'蓝牙设备名称需为 1–20 字符',
+    needTrig:'请至少选择 1 个触发键',badBleName:'蓝牙设备名称需为 1–18 字节（UTF-8）',
     fLongPress:'触发长按时长(ms)',fDebounce:'去抖时长(ms)',fTapHold:'短按/长按判定阈值(ms)',
     fIdleSleep:'空闲省电(分钟)',fWebPort:'Web 端口',badApPw:'AP 热点密码需留空或至少 8 位',
     leaveConfirm:'当前页面有未保存的修改，确定先离开吗？',
@@ -460,7 +461,7 @@ var I18N={
     profSwTitle:'Profile Switch Combo',
     profSwHint:'Press selected buttons together in normal mode to cycle profiles (LED flashes indicate profile index). Leave empty to disable.',
     hwTitle:'BLE, Hardware & Network',clearBond:'Clear BLE Pairing',
-    lblBleName:'BLE Device Name (1–20 chars)',lblLongPress:'Trigger Long Press (ms)',
+    lblBleName:'BLE Device Name (1–18 UTF-8 bytes)',lblLongPress:'Trigger Long Press (ms)',
     lblDebounce:'Debounce Time (5–50 ms)',lblTapHold:'Tap/Hold Threshold (150–3000 ms)',
     lblIdleSleep:'Idle Power-Save (min, 0=off)',lblWebPort:'Web Port (1–65535)',
     lblWebHost:'Web Host',lblGnd:'GND Pins (read-only)',
@@ -485,7 +486,7 @@ var I18N={
     profDelConfirm:'Delete profile "{0}"?',profDelOk:'Deleted profile "{0}"',profDelFail:'Delete failed: {0}',
     grpBase:'Basic',optDis:'DISABLED',optDisHold:'DISABLED (No hold macro)',optCustom:'CUSTOM (Button-specific)',
     grpUser:'My Custom Presets (Shared)',grpBuiltIn:'Built-in Macros',
-    bdgTrig:'Trig',bdgShared:'Shared',bdgSteps:'{0} ev',bdgHold:'Hold',bdgHoldTitle:'Hold macro configured',
+    bdgTrig:'Trig',bdgShared:'Shared',bdgSteps:'{0} ev',bdgHold:'Hold',bdgHoldTitle:'Hold macro configured',holdTag:'(Hold)',
     btnTitle:'Button {0}',holdBtn:'Hold',holdBtnTitle:'Configure hold macro',editBtn:'✎ Edit',holdLbl:'Hold Macro:',
     presetEmpty:'No saved custom presets yet.\nClick "+ New Preset" above, or record one in the Macro Editor and save as a reusable preset.',
     evCount:'{0} events',cancelRel:'Cancel on release: {0}',on:'On',off:'Off',
@@ -500,7 +501,7 @@ var I18N={
     pinGnd:'GPIO {0} conflicts with GND pin',pinDup:'GPIO {0} duplicates another button',
     pinNoPull:'Warning: GPIO {0} lacks internal pull-up',pinLed:'Note: GPIO 2 is onboard LED pin',
     btnErrPrefix:'Button {0}: {1}',rangeErr:'{0} must be between {1} and {2}',
-    needTrig:'Select at least 1 trigger button',badBleName:'BLE device name must be 1–20 chars',
+    needTrig:'Select at least 1 trigger button',badBleName:'BLE device name must be 1–18 UTF-8 bytes',
     fLongPress:'Long press (ms)',fDebounce:'Debounce (ms)',fTapHold:'Tap/Hold threshold (ms)',
     fIdleSleep:'Idle power-save (min)',fWebPort:'Web port',badApPw:'AP password must be blank or ≥8 chars',
     leaveConfirm:'You have unsaved changes. Leave anyway?',
@@ -525,7 +526,7 @@ function tr(k){
 var M=[], CM=[], PRESETS=[], PROFILES=['Default'], S=null, TRIG=[], PSWITCH=[];
 var activeProfile='Default', curProfile='Default', curBtnConfigs=[], lastNet={ip:'--',mode:''};
 var pinTestTimer=null;
-var dirty=false, toastTimer=null;
+var dirty=false, dirtyBtns=false, dirtySys=false, toastTimer=null;
 var FORBIDDEN_PINS=[6,7,8,9,10,11];
 var INPUT_ONLY_PINS=[34,35,36,37,38,39];
 var saveBtn=document.getElementById('btn-save');
@@ -583,9 +584,36 @@ function toast(t,c){
   if(toastTimer)clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){el.className='';},c==='err'?4500:3000);
 }
-function setDirty(v){
-  dirty=!!v;
+function utf8Bytes(s){
+  var n=0, str=String(s||'');
+  for(var i=0;i<str.length;i++){
+    var c=str.charCodeAt(i);
+    if(c<0x80)n+=1;
+    else if(c<0x800)n+=2;
+    else if(c>=0xD800&&c<=0xDBFF){n+=4;i++;}
+    else n+=3;
+  }
+  return n;
+}
+function formatUsageEntry(u){
+  var lbl=tr('btnShort',u.button)+(u.slot==='hold'?tr('holdTag'):'');
+  return (u.profile&&u.profile!=='Default')?('['+u.profile+'] '+lbl):lbl;
+}
+function _syncDirty(){
+  dirty=!!(dirtyBtns||dirtySys);
   document.getElementById('dirty-pill').classList.toggle('show',dirty);
+}
+function setDirty(v){
+  dirtyBtns=!!v;dirtySys=!!v;
+  _syncDirty();
+}
+function setDirtyBtn(v){
+  dirtyBtns=!!v;
+  _syncDirty();
+}
+function setDirtySys(v){
+  dirtySys=!!v;
+  _syncDirty();
 }
 function setBusy(b){
   saveBtn.disabled=b;rebootBtn.disabled=b;
@@ -662,12 +690,12 @@ function loadProfileConfigs(name){
 }
 function onProfileSelect(){
   var sel=document.getElementById('prof-sel');
-  if(dirty&&!confirm(tr('profDiscard'))){
+  if(dirtyBtns&&!confirm(tr('profDiscard'))){
     sel.value=curProfile;return;
   }
   curProfile=sel.value;
   renderProfileBar();
-  loadProfileConfigs(curProfile).then(function(){setDirty(false);}).catch(function(e){toast(tr('profLoadFail',e.message),'err');});
+  loadProfileConfigs(curProfile).then(function(){setDirtyBtn(false);}).catch(function(e){toast(tr('profLoadFail',e.message),'err');});
 }
 function createProfile(){
   var name=prompt(tr('profPrompt'));
@@ -766,13 +794,13 @@ function renderButtons(){
     }else if(c.macro==='CUSTOM'&&c.custom_events&&c.custom_events.custom_events){
       badge+='<span class="badge b-cust">'+esc(tr('bdgSteps',c.custom_events.custom_events.length))+'</span>';
     }
-    if(hasHold)badge+='<span class="badge b-trig" title="'+esc(tr('bdgHoldTitle'))+'">'+esc(tr('bdgHold'))+'</span>';
+    if(hasHold)badge+='<span class="badge b-hold" title="'+esc(tr('bdgHoldTitle'))+'">'+esc(tr('bdgHold'))+'</span>';
     h+='<div class="brow'+(isTrig?' is-trig':'')+'" id="brow'+i+'"><div class="brow-main">';
     h+='<div class="bidx"><span class="bnum kcap" title="'+esc(tr('btnTitle',i+1))+'">'+(i+1)+'</span>'+badge+'</div>';
     h+='<div class="pin-field"><span class="pin-pfx">IO</span><input id="p'+i+'" type="number" min="0" max="39" value="'+c.pin+'" oninput="onPinInput()"></div>';
     h+='<select id="m'+i+'" onchange="onMacroChange('+i+')">'+buildMacroOptions(c.macro,false)+'</select>';
     h+='<span class="brow-act"><button class="btn btn-sm" type="button" onclick="toggleHoldRow('+i+')" title="'+esc(tr('holdBtnTitle'))+'">'+esc(tr('holdBtn'))+'</button><button class="btn btn-acc btn-sm" id="e'+i+'" onclick="gotoEditor('+i+')">'+esc(tr('editBtn'))+'</button></span>';
-    h+='</div><div class="hold-row'+(hasHold?' show':'')+'" id="hrow'+i+'"><label>'+esc(tr('holdLbl'))+'</label><select id="hm'+i+'" onchange="setDirty(true)">'+buildMacroOptions(hm,true)+'</select></div><div class="pin-note" id="pn'+i+'"></div></div>';
+    h+='</div><div class="hold-row'+(hasHold?' show':'')+'" id="hrow'+i+'"><label>'+esc(tr('holdLbl'))+'</label><select id="hm'+i+'" onchange="onHoldChange('+i+')">'+buildMacroOptions(hm,true)+'</select></div><div class="pin-note" id="pn'+i+'"></div></div>';
   });
   document.getElementById('btns').innerHTML=h;
   for(var i=0;i<list.length;i++)updateEditBtn(i);
@@ -785,21 +813,26 @@ function renderPresets(){
     box.innerHTML='<div class="empty"><svg class="em-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>'+esc(tr('presetEmpty')).replace(/\n/g,'<br>')+'</div>';
     return;
   }
-  var usage={};
+  var fallbackUsage={};
   (S.button_configs||[]).forEach(function(c,i){
     if(c.macro&&c.macro.indexOf('USER:')===0){
       var pn=c.macro.slice(5);
-      usage[pn]=usage[pn]||[];
-      usage[pn].push(i+1);
+      fallbackUsage[pn]=fallbackUsage[pn]||[];
+      fallbackUsage[pn].push({profile:'Default',button:i+1,slot:'tap'});
+    }
+    if(c.hold_macro&&c.hold_macro.indexOf('USER:')===0){
+      var hpn=c.hold_macro.slice(5);
+      fallbackUsage[hpn]=fallbackUsage[hpn]||[];
+      fallbackUsage[hpn].push({profile:'Default',button:i+1,slot:'hold'});
     }
   });
   var h='<div class="preset-grid">';
   PRESETS.forEach(function(p){
-    var u=usage[p.name]||[];
+    var u=Array.isArray(p.used_by)?p.used_by:(fallbackUsage[p.name]||[]);
     h+='<div class="pcard">';
     h+='<div class="pcard-top"><span class="pname">★ '+esc(p.name)+'</span><span class="pill">'+esc(tr('evCount',p.count))+'</span></div>';
     h+='<div class="pmeta"><span>'+esc(modeLabel(p))+'</span><span>'+esc(tr('cancelRel',tr(p.cancel?'on':'off')))+'</span></div>';
-    h+='<div class="pused">'+(u.length?(esc(tr('usedBy'))+u.map(function(n){return '<span>'+esc(tr('btnShort',n))+'</span>';}).join('')):esc(tr('unused')))+'</div>';
+    h+='<div class="pused">'+(u.length?(esc(tr('usedBy'))+u.map(function(x){return '<span>'+esc(formatUsageEntry(x))+'</span>';}).join('')):esc(tr('unused')))+'</div>';
     h+='<div class="pact"><button class="btn btn-acc btn-sm" onclick="editPreset(\''+esc(p.name)+'\')">'+esc(tr('editRec'))+'</button>';
     h+='<button class="btn btn-dan btn-sm" onclick="delPreset(\''+esc(p.name)+'\')">'+esc(tr('del'))+'</button></div>';
     h+='</div>';
@@ -823,7 +856,7 @@ function renderSystem(){
   document.getElementById('apssid').value=S.ap_ssid||'BLEKey-Setup';
   document.getElementById('appw').value=S.ap_password||'';
   ['blename','longpress','debounce','taphold','idlesleep','webhost','webport','wifissid','wifipw','apssid','appw'].forEach(function(id){
-    document.getElementById(id).oninput=function(){setDirty(true);};
+    document.getElementById(id).oninput=function(){setDirtySys(true);};
   });
 }
 function renderProfSwitchChips(){
@@ -842,7 +875,7 @@ function toggleProfSwitch(i){
   if(p>=0)PSWITCH.splice(p,1); else PSWITCH.push(i);
   PSWITCH.sort(function(a,b){return a-b;});
   renderProfSwitchChips();
-  setDirty(true);
+  setDirtySys(true);
 }
 function clearBleBond(){
   if(!confirm(tr('bleClearConfirm')))return;
@@ -881,7 +914,7 @@ function toggleTrig(i){
       if(num&&num.nextSibling)wrap.insertBefore(sp,num.nextSibling);else wrap.appendChild(sp);
     }else if(!on&&old)old.remove();
   });
-  setDirty(true);
+  setDirtySys(true);
 }
 function updateEditBtn(i){
   var sel=document.getElementById('m'+i),btn=document.getElementById('e'+i);
@@ -892,8 +925,23 @@ function updateEditBtn(i){
   var row=document.getElementById('brow'+i);
   if(row)row.classList.toggle('is-off',dis);
 }
-function onMacroChange(i){updateEditBtn(i);setDirty(true);}
-function onPinInput(){checkPinsLive();setDirty(true);}
+function onMacroChange(i){updateEditBtn(i);setDirtyBtn(true);}
+function onHoldChange(i){
+  var sel=document.getElementById('hm'+i), row=document.getElementById('brow'+i);
+  if(sel&&row){
+    var hasHold=sel.value&&sel.value!=='DISABLED';
+    var wrap=row.querySelector('.bidx');
+    if(wrap){
+      var old=wrap.querySelector('.b-hold');
+      if(hasHold&&!old){
+        var sp=document.createElement('span');sp.className='badge b-hold';sp.title=tr('bdgHoldTitle');sp.textContent=tr('bdgHold');
+        wrap.appendChild(sp);
+      }else if(!hasHold&&old)old.remove();
+    }
+  }
+  setDirtyBtn(true);
+}
+function onPinInput(){checkPinsLive();setDirtyBtn(true);}
 function isUInt(v){return /^\d+$/.test(String(v).trim());}
 function checkPinsLive(){
   var n=(curBtnConfigs||[]).length;
@@ -941,7 +989,8 @@ function validate(){
   if(pe){switchTab('buttons');toast(pe,'err');return false;}
   if(!TRIG.length){switchTab('system');toast(tr('needTrig'),'err');return false;}
   var bn=document.getElementById('blename'), bnv=bn.value.trim();
-  var bok=bnv.length>=1&&bnv.length<=20;
+  var blen=utf8Bytes(bnv);
+  var bok=blen>=1&&blen<=18;
   bn.classList.toggle('bad',!bok);
   if(!bok){switchTab('system');toast(tr('badBleName'),'err');return false;}
   if(!checkRange('longpress',300,30000,tr('fLongPress')))return false;
@@ -1065,8 +1114,17 @@ function editPreset(name){
   location.href='/editor?preset='+encodeURIComponent(name);
 }
 function delPreset(name){
+  var found=null;
+  for(var k=0;k<PRESETS.length;k++){if(PRESETS[k].name===name){found=PRESETS[k];break;}}
   var used=[];
-  (S.button_configs||[]).forEach(function(c,i){if(c.macro==='USER:'+name)used.push(tr('btnShort',i+1));});
+  if(found&&Array.isArray(found.used_by)){
+    used=found.used_by.map(formatUsageEntry);
+  }else{
+    (S.button_configs||[]).forEach(function(c,i){
+      if(c.macro==='USER:'+name)used.push(tr('btnShort',i+1));
+      if(c.hold_macro==='USER:'+name)used.push(tr('btnShort',i+1)+tr('holdTag'));
+    });
+  }
   var tip=tr('delPresetConfirm',name);
   if(used.length)tip+=tr('delPresetUsed',used.join(', '));
   if(!confirm(tip))return;

@@ -470,7 +470,7 @@ var currentPresetName=(isPresetMode&&presetParam!=='__new__')?presetParam:'';
 
 var ET=0, dirty=false, saving=false, toastTimer=null;
 var MAX_EVENTS=60, MAX_JSON_BYTES=7000;
-var recording=false, recLastTime=0, recPendingMod=0, recModStart=0, recModUsed=false;
+var recording=false, recLastTime=0, recPendingMod=0, recEmittedMod=0, recModStart=0, recModUsed=false;
 var allMacros=[], allPresets=[];
 
 var KEYCODES=[{l:'(None)',v:0x00}];
@@ -674,7 +674,7 @@ function loadMacro(m){
     m.custom_events.forEach(function(e){addEvent(e);});
   }else if(m.key!==undefined&&m.key!==null){
     addEvent({type:'key',delay:30,action:'press',modifier:m.modifiers||0,keycode:m.key});
-    addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+    addEvent({type:'key',delay:0,action:'release',modifier:m.modifiers||0,keycode:m.key});
   }else if(m.button){
     addEvent({type:'mouse',delay:50,action:'press',button:m.button});
     addEvent({type:'mouse',delay:0,action:'release',button:m.button});
@@ -802,7 +802,7 @@ function startRecord(){
   if(document.querySelectorAll('#events .event-row').length>=MAX_EVENTS){
     toast(tr('recMaxWarn',MAX_EVENTS),'warn');return;
   }
-  recording=true;recLastTime=0;recPendingMod=0;recModStart=0;recModUsed=false;
+  recording=true;recLastTime=0;recPendingMod=0;recEmittedMod=0;recModStart=0;recModUsed=false;
   document.getElementById('rec-card').classList.add('recording');
   var btn=document.getElementById('rec-btn');
   btn.textContent=tr('recStop');
@@ -827,6 +827,11 @@ function stopRecord(){
   mp.removeEventListener('mouseup',onRecMouseUp);
   mp.removeEventListener('wheel',onRecWheel);
   mp.removeEventListener('contextmenu',onRecBlockCtx);
+  if(recEmittedMod){
+    addEvent({type:'key',delay:0,action:'release',modifier:recEmittedMod,keycode:0});
+    recEmittedMod=0;
+    markDirty();
+  }
   document.getElementById('rec-card').classList.remove('recording');
   document.getElementById('rec-btn').textContent=tr('recStart');
   updateEmptyHint();updateMeter();
@@ -938,7 +943,9 @@ function onRecKeyDown(e){
   }
   var mod=getModMask(e);
   if(mod)recModUsed=true;
-  addEvent({type:'key',delay:fixed?getFixedMs():30,action:'press',modifier:mod,keycode:hid});
+  var newMod=mod&~recEmittedMod;
+  recEmittedMod|=newMod;
+  addEvent({type:'key',delay:fixed?getFixedMs():30,action:'press',modifier:newMod,keycode:hid});
   recLastTime=now;
   document.getElementById('live-key').textContent=tr('recKeyDown',mod?('Mod 0x'+mod.toString(16)+' + '):'',e.code);
   markDirty();
@@ -953,12 +960,21 @@ function onRecKeyUp(e){
     var bit=MOD_CODES[e.code];
     var heldMod=recPendingMod;
     recPendingMod&=~bit;
-    if(recPendingMod===0&&!recModUsed&&heldMod){
+    if((recEmittedMod&bit)&&!(getModMask(e)&bit)){
+      if(checkRecLimit())return;
+      if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
+      recEmittedMod&=~bit;
+      addEvent({type:'key',delay:0,action:'release',modifier:bit,keycode:0});
+      recLastTime=now;
+      document.getElementById('live-key').textContent=tr('recKeyUp',e.code);
+      markDirty();
+      checkRecLimit();
+    }else if(recPendingMod===0&&!recModUsed&&heldMod){
       if(checkRecLimit())return;
       if(recLastTime>0)setLastEventDelay(fixed?getFixedMs():(recModStart-recLastTime));
       var holdMs=fixed?getFixedMs():Math.max(10,Math.round(now-recModStart));
       addEvent({type:'key',delay:holdMs,action:'press',modifier:heldMod,keycode:0});
-      addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:0});
+      addEvent({type:'key',delay:0,action:'release',modifier:heldMod,keycode:0});
       recLastTime=now;
       document.getElementById('live-key').textContent=tr('recModTap',heldMod.toString(16));
       markDirty();
@@ -972,8 +988,7 @@ function onRecKeyUp(e){
   if(recLastTime>0){
     setLastEventDelay(fixed?getFixedMs():(now-recLastTime));
   }
-  var mod=getModMask(e);
-  addEvent({type:'key',delay:0,action:'release',modifier:mod,keycode:hid});
+  addEvent({type:'key',delay:0,action:'release',modifier:0,keycode:hid});
   recLastTime=now;
   document.getElementById('live-key').textContent=tr('recKeyUp',e.code);
   markDirty();

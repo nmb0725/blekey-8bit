@@ -21,6 +21,8 @@ SERVER_RUNNING = True
 PENDING_REBOOT = False
 # 服务是否成功开始监听：供上层用 LED 区分"服务正常"与"端口没起来"
 SERVER_OK = False
+# 最近一次 HTTP 请求时间戳（ms），供配置模式空闲超时自动退出使用
+LAST_HTTP_MS = 0
 # 由 main.py 注入已初始化的物理按键 Pin 列表，供 /api/pins 实时测试读取
 BUTTON_PINS = []
 
@@ -128,40 +130,56 @@ async def _send_error(conn, code, msg):
         pass
 
 
-async def _send_file(conn, filename, content_type="text/html; charset=utf-8"):
-    try:
-        st = os.stat(filename)
-        size = st[6]
-    except OSError as e:
-        # 文件没上传到设备根目录时会走到这里
-        print("file missing: %s (%s)" % (filename, e))
-        await _send_error(conn, 404, "File not found: " + filename)
-        return
-    print("sending %s (%d bytes)" % (filename, size))
+async def _send_file(conn, filename, content_type="text/html; charset=utf-8", accept_gzip=False):
+    target = filename
+    is_gz = False
+    size = 0
+    if accept_gzip:
+        gz_name = filename + ".gz"
+        try:
+            st = os.stat(gz_name)
+            target = gz_name
+            size = st[6]
+            is_gz = True
+        except OSError:
+            pass
+    if not is_gz:
+        try:
+            st = os.stat(filename)
+            size = st[6]
+        except OSError as e:
+            # 文件没上传到设备根目录时会走到这里
+            print("file missing: %s (%s)" % (filename, e))
+            await _send_error(conn, 404, "File not found: " + filename)
+            return
+    print("sending %s (%d bytes%s)" % (target, size, ", gzip" if is_gz else ""))
     deadline = time.ticks_add(time.ticks_ms(), FILE_SEND_TIMEOUT_MS)
     head = "HTTP/1.1 200 OK\r\n"
     head += "Content-Type: %s\r\n" % content_type
     head += "Content-Length: %d\r\n" % size
+    if is_gz:
+        head += "Content-Encoding: gzip\r\n"
+    head += "Vary: Accept-Encoding\r\n"
     head += "Cache-Control: no-cache\r\n"
     head += "Connection: close\r\n\r\n"
     sent = 0
     if not await _send_all(conn, head.encode("utf-8"), deadline):
-        print("header send failed for %s" % filename)
+        print("header send failed for %s" % target)
         return
-    with open(filename, "rb") as f:
+    with open(target, "rb") as f:
         while True:
             chunk = f.read(512)
             if not chunk:
                 break
             if not await _send_all(conn, chunk, deadline):
-                print("body send failed at %d/%d for %s" % (sent, size, filename))
+                print("body send failed at %d/%d for %s" % (sent, size, target))
                 return
             sent += len(chunk)
     # 发送字节数与声明的 Content-Length 不一致会让浏览器一直等或判定连接异常
     if sent != size:
-        print("WARN %s: sent %d but Content-Length %d" % (filename, sent, size))
+        print("WARN %s: sent %d but Content-Length %d" % (target, sent, size))
     else:
-        print("sent OK: %s" % filename)
+        print("sent OK: %s" % target)
 
 
 def _get_net_info():
@@ -173,7 +191,7 @@ def _get_net_info():
 
 def _try_parse(buf):
     """非阻塞解析。
-    返回 None（数据不完整）、"ERR_TOO_LARGE"、"ERR_BAD"，或 (method, path, body_bytes)
+    返回 None（数据不完整）、"ERR_TOO_LARGE"、"ERR_BAD"，或 (method, path, body_bytes, accept_gzip)
     """
     if len(buf) > MAX_HEADER_BYTES + MAX_BODY_BYTES:
         return "ERR_TOO_LARGE"
@@ -189,21 +207,25 @@ def _try_parse(buf):
         return "ERR_BAD"
     method = first[0]
     path = first[1].split("?")[0]
-    if method != "POST":
-        return method, path, b""
     content_length = 0
-    for line in lines:
-        if line.lower().startswith("content-length:"):
+    accept_gzip = False
+    for line in lines[1:]:
+        low = line.lower()
+        if low.startswith("accept-encoding:"):
+            if "gzip" in low.split(":", 1)[1]:
+                accept_gzip = True
+        elif low.startswith("content-length:"):
             try:
-                content_length = int(line.split(":")[1].strip())
+                content_length = int(line.split(":", 1)[1].strip())
             except:
                 return "ERR_BAD"
-            break
+    if method != "POST":
+        return method, path, b"", accept_gzip
     if content_length > MAX_BODY_BYTES:
         return "ERR_TOO_LARGE"
     if len(body) < content_length:
         return None
-    return method, path, bytes(body[:content_length])
+    return method, path, bytes(body[:content_length]), accept_gzip
 
 
 async def _handle_api_settings(conn, method, body):
@@ -361,11 +383,53 @@ async def _handle_api_button(conn, method, idx_str, body):
     await _send_json(conn, {"status": "ok"})
 
 
+def _url_decode(s):
+    """MicroPython-safe %XX UTF-8 URL path decoder."""
+    if not s or "%" not in s:
+        return s
+    out = bytearray()
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "%" and i + 2 < n:
+            hex_part = s[i + 1:i + 3]
+            try:
+                out.append(int(hex_part, 16))
+                i += 3
+                continue
+            except ValueError:
+                pass
+        out.extend(ch.encode("utf-8"))
+        i += 1
+    return out.decode("utf-8", "ignore")
+
+
 async def _handle_api_custom_macros(conn, method):
-    """GET /api/custom_macros：逐个读取摘要，避免全量载入撑爆堆内存。"""
+    """GET /api/custom_macros：逐个读取摘要与跨图层/长按槽位引用，避免全量载入撑爆堆内存。"""
     if method != "GET":
         await _send_error(conn, 405, "Method not allowed")
         return
+    usage_map = {}
+    for prof in list_profiles():
+        cfgs = load_profile(prof)
+        if not cfgs:
+            continue
+        for idx, cfg in enumerate(cfgs):
+            m = cfg.get("macro", "")
+            if isinstance(m, str) and m.startswith(USER_MACRO_PREFIX):
+                pn = m[len(USER_MACRO_PREFIX):]
+                usage_map.setdefault(pn, []).append({
+                    "profile": prof, "button": idx + 1, "slot": "tap"
+                })
+            hm = cfg.get("hold_macro", "")
+            if isinstance(hm, str) and hm.startswith(USER_MACRO_PREFIX):
+                pn = hm[len(USER_MACRO_PREFIX):]
+                usage_map.setdefault(pn, []).append({
+                    "profile": prof, "button": idx + 1, "slot": "hold"
+                })
+        del cfgs
+    gc.collect()
     names = list_custom_macros()
     presets = []
     for name in names:
@@ -377,7 +441,8 @@ async def _handle_api_custom_macros(conn, method):
                 "auto_interval": d.get("auto_interval", 0),
                 "long_press": d.get("long_press", 0),
                 "cancel": d.get("cancel", 1),
-                "jitter_ms": d.get("jitter_ms", 0)
+                "jitter_ms": d.get("jitter_ms", 0),
+                "used_by": usage_map.get(name, [])
             })
         del d
     gc.collect()
@@ -451,13 +516,15 @@ async def _handle_api_macro(conn, name):
         await _send_error(conn, 404, "Macro not found")
 
 
-async def _handle_request(conn, method, path, body):
+async def _handle_request(conn, method, path, body, accept_gzip=False):
+    global LAST_HTTP_MS
+    LAST_HTTP_MS = time.ticks_ms()
     try:
         print("REQ %s %s (%d)" % (method, path, len(body) if body else 0))
         if path == "/" and method == "GET":
-            await _send_file(conn, "web_config.html")
+            await _send_file(conn, "web_config.html", accept_gzip=accept_gzip)
         elif path.startswith("/editor") and method == "GET":
-            await _send_file(conn, "macro_editor.html")
+            await _send_file(conn, "macro_editor.html", accept_gzip=accept_gzip)
         elif path == "/api/settings":
             await _handle_api_settings(conn, method, body)
         elif path == "/api/pins":
@@ -467,7 +534,7 @@ async def _handle_request(conn, method, path, body):
         elif path == "/api/profile_active":
             await _handle_api_profile_active(conn, method, body)
         elif path.startswith("/api/profile/"):
-            await _handle_api_profile_item(conn, method, path[len("/api/profile/"):], body)
+            await _handle_api_profile_item(conn, method, _url_decode(path[len("/api/profile/"):]), body)
         elif path == "/api/ble/clear_bond":
             await _handle_api_ble_clear(conn, method)
         elif path.startswith("/api/button/"):
@@ -475,11 +542,11 @@ async def _handle_request(conn, method, path, body):
         elif path == "/api/custom_macros":
             await _handle_api_custom_macros(conn, method)
         elif path.startswith("/api/custom_macro/"):
-            await _handle_api_custom_macro_item(conn, method, path[len("/api/custom_macro/"):], body)
+            await _handle_api_custom_macro_item(conn, method, _url_decode(path[len("/api/custom_macro/"):]), body)
         elif path == "/api/macros":
             await _handle_api_macros(conn)
         elif path.startswith("/api/macro/") and method == "GET":
-            await _handle_api_macro(conn, path[len("/api/macro/"):])
+            await _handle_api_macro(conn, _url_decode(path[len("/api/macro/"):]))
         elif path == "/api/reboot" and method == "POST":
             await _handle_api_reboot(conn)
         else:
@@ -492,7 +559,7 @@ async def _handle_request(conn, method, path, body):
 
 
 async def run_web_server():
-    global SERVER_RUNNING, PENDING_REBOOT, SERVER_OK
+    global SERVER_RUNNING, PENDING_REBOOT, SERVER_OK, LAST_HTTP_MS
     SERVER_RUNNING = True
     SERVER_OK = False
     settings = load_settings()
@@ -534,6 +601,7 @@ async def run_web_server():
         # 关键：accept 必须非阻塞，否则无连接时会同步阻塞整个事件循环
         s.settimeout(0)
         SERVER_OK = True
+        LAST_HTTP_MS = time.ticks_ms()
         print("Web server listening on %s:%s (heap=%d)" % (host, port, gc.mem_free()))
         while SERVER_RUNNING:
             now = time.ticks_ms()
@@ -603,9 +671,10 @@ async def run_web_server():
                     elif res == "ERR_BAD":
                         await _send_error(conn_s, 400, "Bad request")
                     else:
-                        method, path, body = res
+                        method, path, body, accept_gzip = res
                         await _handle_request(conn_s, method, path,
-                                              body.decode("utf-8", "ignore") if body else "")
+                                              body.decode("utf-8", "ignore") if body else "",
+                                              accept_gzip=accept_gzip)
                 except KeyboardInterrupt:
                     raise
                 except BaseException as e:

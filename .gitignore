@@ -9,3 +9,4 @@ profiles/
 test.py
 bletest.py
 test_web.py
+*.html.gz

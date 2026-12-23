@@ -30,11 +30,11 @@ def _build_macro_registry():
 
     SCREENSHOT_COMBO = _mk_macro(events=[
         KeyEvent(delay=0, action="press", modifier=0x01, keycode=0x00),
-        KeyEvent(delay=10, action="press", modifier=0x05, keycode=0x00),
-        KeyEvent(delay=10, action="press", modifier=0x05, keycode=0x04),
-        KeyEvent(delay=50, action="release", modifier=0x05, keycode=0x04),
+        KeyEvent(delay=10, action="press", modifier=0x04, keycode=0x00),
+        KeyEvent(delay=10, action="press", modifier=0x00, keycode=0x04),
+        KeyEvent(delay=50, action="release", modifier=0x00, keycode=0x04),
+        KeyEvent(delay=10, action="release", modifier=0x04, keycode=0x00),
         KeyEvent(delay=10, action="release", modifier=0x01, keycode=0x00),
-        KeyEvent(delay=10, action="release", modifier=0x00, keycode=0x00)
     ], auto_interval=0, long_press=0, key=None, modifiers=0x00, button=None, cancel=1)
 
     F11_AUTO = _mk_macro(
