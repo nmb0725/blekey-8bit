@@ -219,14 +219,16 @@ led_busy = False
 
 
 def _resize_button_state(n):
+    # Cancelled tasks may finish after a shrink followed by immediate expansion.
+    seed = max(max(active_task_tokens or [0]), max(tap_hold_tokens or [0])) + 1
     auto_enabled[:] = [False] * n
     active_tasks[:] = [None] * n
-    active_task_tokens[:] = [0] * n
+    active_task_tokens[:] = [seed] * n
     prev_state[:] = [1] * n
     raw_state[:] = [1] * n
     last_change_ms[:] = [0] * n
     tap_hold_tasks[:] = [None] * n
-    tap_hold_tokens[:] = [0] * n
+    tap_hold_tokens[:] = [seed] * n
     hold_fired[:] = [False] * n
     suppress_release[:] = [False] * n
     button_held_key[:] = [None] * n
@@ -281,7 +283,7 @@ def reload_config(scope="all", detail=None):
         or new_btn_pins != _active_btn_pins
         or set(new_gnd_pins) != set(_active_gnd_pins)
     )
-    if scope in ("all", "settings") and pins_changed:
+    if pins_changed:
         new_pins, new_macros, new_hold = _build_config()
         button_pins[:] = new_pins
         button_macros[:] = new_macros
@@ -486,6 +488,10 @@ def _release_held(held):
         held[2] = 0
 
 
+def _token_current(tokens, idx, token):
+    return 0 <= idx < len(tokens) and tokens[idx] == token
+
+
 async def run_events_async(macro, idx, cancellable=False, held=None, token=None):
     jitter = getattr(macro, "jitter", 0)
     own_held = held is None
@@ -494,7 +500,9 @@ async def run_events_async(macro, idx, cancellable=False, held=None, token=None)
     try:
         for event in macro.events:
             if cancellable and macro.cancel == 1:
-                if not auto_enabled[idx] or (token is not None and active_task_tokens[idx] != token):
+                if token is not None and not _token_current(active_task_tokens, idx, token):
+                    break
+                if not auto_enabled[idx]:
                     break
             if isinstance(event, KeyEvent):
                 if event.action == "press":
@@ -562,7 +570,7 @@ async def auto_loop_task(idx, macro, token):
     jitter = getattr(macro, "jitter", 0)
     held = [set(), 0, 0]
     try:
-        while auto_enabled[idx] and active_task_tokens[idx] == token:
+        while _token_current(active_task_tokens, idx, token) and auto_enabled[idx]:
             await run_events_async(macro, idx, cancellable=True, held=held, token=token)
             if macro.auto_interval > 0:
                 await asyncio.sleep_ms(_jittered(macro.auto_interval, jitter))
@@ -570,7 +578,7 @@ async def auto_loop_task(idx, macro, token):
                 break
     finally:
         _release_held(held)
-        if active_task_tokens[idx] == token:
+        if _token_current(active_task_tokens, idx, token):
             active_tasks[idx] = None
 
 
@@ -594,6 +602,10 @@ def _trigger_macro_press(i, macro, is_tap=False):
     if macro is None:
         return
     if macro.long_press == 1:
+        if is_tap:
+            # The physical release already happened, so there is no later stop edge.
+            _spawn_transient(run_events_async(macro, i))
+            return
         auto_enabled[i] = True
         active_task_tokens[i] += 1
         token = active_task_tokens[i]
@@ -652,13 +664,13 @@ def _trigger_macro_release(i, macro):
 async def _tap_hold_timer(i, hold_macro, token):
     try:
         await asyncio.sleep_ms(tap_hold_ms)
-        if tap_hold_tokens[i] == token and button_pins[i] is not None and button_pins[i].value() == 0:
+        if _token_current(tap_hold_tokens, i, token) and button_pins[i] is not None and button_pins[i].value() == 0:
             hold_fired[i] = True
             _trigger_macro_press(i, hold_macro, is_tap=False)
     except asyncio.CancelledError:
         pass
     finally:
-        if tap_hold_tokens[i] == token:
+        if _token_current(tap_hold_tokens, i, token):
             tap_hold_tasks[i] = None
 
 

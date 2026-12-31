@@ -483,6 +483,7 @@ var I18N={
     serialConnOk:'USB 串口已连接，实时热生效模式就绪',
     serialConnFail:'串口连接失败: {0}',serialDisconnected:'USB 串口已断开',
     serialNotConn:'请先连接 USB 串口',serialBootWait:'正在等待设备启动就绪…',
+    serialTooLarge:'配置内容超过 USB 串口上限（8192 字节）',
     serialTimeout:'设备无响应，请确认已刷入最新版固件',
     saveApply:'保存并立即生效',rebootOnly:'重启设备',
     navTipLive:'⚡ 实时热生效模式：修改按键/宏立即生效，蓝牙不断连',
@@ -578,6 +579,7 @@ var I18N={
     serialConnOk:'USB Serial connected — live hot-reload active',
     serialConnFail:'Serial connect failed: {0}',serialDisconnected:'USB Serial disconnected',
     serialNotConn:'Connect USB Serial first',serialBootWait:'Waiting for device to boot…',
+    serialTooLarge:'Payload too large for USB Serial (8192 bytes maximum)',
     serialTimeout:'No response from device; confirm latest firmware is flashed',
     saveApply:'Save & Apply',rebootOnly:'Reboot',
     navTipLive:'⚡ Live mode: keymap & macro changes apply immediately without dropping BLE',
@@ -767,48 +769,19 @@ function _failAllSerialWaiters(msg){
     w.rej(new Error(msg));
   });
 }
-function _waitSerialLine(key,timeoutMs){
-  return new Promise(function(res,rej){
-    var t=setTimeout(function(){
-      if(serialWaiters[key]){delete serialWaiters[key];rej(new Error(tr('reqTimeout')));}
-    },timeoutMs||5000);
-    serialWaiters[key]={res:res,rej:rej,t:t};
-  });
-}
 function _handleSerialLine(raw){
-  var line=raw.replace(/\r$/,'');
-  if(line.indexOf('@@')!==0)return;
-  var p, id, w;
-  if(line.indexOf('@@ACK ')===0){
-    p=line.split(' ');
-    if(p.length>=3){
-      id=p[1];
-      var key='A:'+id+':'+p[2];
-      w=serialWaiters[key];
-      if(w){delete serialWaiters[key];clearTimeout(w.t);w.res(p[2]);}
-    }
-  }else if(line.indexOf('@@ERR ')===0){
-    p=line.split(' ');
-    if(p.length>=3){
-      id=p[1];
-      var errMsg=p.slice(2).join(' ');
-      Object.keys(serialWaiters).forEach(function(k){
-        if(k.indexOf('A:'+id+':')===0||k==='R:'+id){
-          var ew=serialWaiters[k];
-          delete serialWaiters[k];clearTimeout(ew.t);ew.rej(new Error(errMsg));
-        }
-      });
-    }
-  }else if(line.indexOf('@@RES ')===0){
-    var s1=line.indexOf(' ',6);
-    if(s1<0)return;
-    var s2=line.indexOf(' ',s1+1);
-    if(s2<0)return;
-    id=line.slice(6,s1);
-    var status=parseInt(line.slice(s1+1,s2),10);
-    var jtxt=line.slice(s2+1);
-    w=serialWaiters['R:'+id];
-    if(w){delete serialWaiters['R:'+id];clearTimeout(w.t);w.res({status:status,text:jtxt});}
+  var frame=/^@@(ACK|ERR|RES) (\d+) (.*)$/.exec(raw.replace(/\r$/,''));
+  if(!frame)return;
+  var kind=frame[1], id=frame[2], payload=frame[3], w=serialWaiters[id];
+  if(!w)return;
+  if(kind==='ACK'){
+    if(payload===w.ack)w.res(null);
+  }else if(kind==='ERR'){
+    w.rej(new Error(payload));
+  }else{
+    var split=payload.indexOf(' ');
+    if(split<0)return;
+    w.res({status:parseInt(payload.slice(0,split),10),text:payload.slice(split+1)});
   }
 }
 async function _serialWrite(str){
@@ -821,47 +794,56 @@ async function _serialExec(url,opts,timeoutOverride){
   if(!serialConnected||!serialWriter)throw new Error(tr('serialNotConn'));
   var method=(opts.method||'GET').toUpperCase();
   var bodyStr=(opts.body!==undefined&&opts.body!==null)?toAsciiJson(opts.body):'';
+  if(bodyStr.length>8192)throw new Error(tr('serialTooLarge'));
   var id=String(serialReqSeq++);
-  var resP=_waitSerialLine('R:'+id,timeoutOverride||(bodyStr.length>80?15000:8000));
-  try{
-    if(bodyStr.length<=80){
-      await _serialWrite('@@REQ '+id+' '+method+' '+url+(bodyStr?' '+bodyStr:'')+'\n');
-    }else{
-      var ack0=_waitSerialLine('A:'+id+':0',4000);
-      await _serialWrite('@@BEGIN '+id+' '+method+' '+url+'\n');
-      await ack0;
-      var seq=0, off=0;
-      while(off<bodyStr.length){
-        var sl=bodyStr.slice(off,off+96);
-        var line='@@CHUNK '+id+' '+seq+' '+sl+'\n';
-        var expect=String(seq+1);
-        var ok=false, lastErr=null;
-        for(var att=0;att<2&&!ok;att++){
-          var ackN=_waitSerialLine('A:'+id+':'+expect,4000);
-          await _serialWrite(line);
-          try{await ackN;ok=true;}catch(e){lastErr=e;}
-        }
-        if(!ok)throw (lastErr||new Error(tr('reqTimeout')));
-        off+=96;seq++;
-      }
-      await _serialWrite('@@END '+id+'\n');
-    }
-    var r=await resP;
-    var data=null;
-    try{data=JSON.parse(r.text);}catch(e){data={error:r.text};}
-    if(r.status<200||r.status>=300){
-      throw new Error((data&&data.error)||('HTTP '+r.status));
-    }
-    return data;
-  }catch(err){
-    var rw=serialWaiters['R:'+id];
-    if(rw){delete serialWaiters['R:'+id];clearTimeout(rw.t);}
-    Object.keys(serialWaiters).forEach(function(k){
-      if(k.indexOf('A:'+id+':')===0){var aw=serialWaiters[k];delete serialWaiters[k];clearTimeout(aw.t);}
+  var deadline=Date.now()+(timeoutOverride||(bodyStr.length>80?15000:8000));
+
+  // A terminal response can replace any ACK. Only retry a lost chunk ACK.
+  async function exchange(line,ack){
+    var remaining=deadline-Date.now();
+    if(remaining<=0)throw new Error(tr('reqTimeout'));
+    var wait=ack===undefined?remaining:Math.min(4000,remaining);
+    var reply=new Promise(function(res,rej){
+      var t=setTimeout(function(){
+        var err=new Error(tr('reqTimeout'));
+        err.ackTimeout=wait<remaining;
+        rej(err);
+      },wait);
+      serialWaiters[id]={ack:ack,res:res,rej:rej,t:t};
     });
-    resP.catch(function(){});
-    throw err;
+    try{
+      var result=await Promise.all([_serialWrite(line),reply]);
+      return result[1];
+    }finally{
+      if(serialWaiters[id]){
+        clearTimeout(serialWaiters[id].t);
+        delete serialWaiters[id];
+      }
+    }
   }
+
+  var r;
+  if(bodyStr.length<=80){
+    r=await exchange('@@REQ '+id+' '+method+' '+url+(bodyStr?' '+bodyStr:'')+'\n');
+  }else{
+    r=await exchange('@@BEGIN '+id+' '+method+' '+url+'\n','0');
+    for(var off=0,seq=0;!r&&off<bodyStr.length;off+=96,seq++){
+      var line='@@CHUNK '+id+' '+seq+' '+bodyStr.slice(off,off+96)+'\n';
+      var expect=String(seq+1);
+      try{r=await exchange(line,expect);}
+      catch(e){
+        if(!e.ackTimeout)throw e;
+        r=await exchange(line,expect);
+      }
+    }
+    if(!r)r=await exchange('@@END '+id+'\n');
+  }
+  var data=null;
+  try{data=JSON.parse(r.text);}catch(e){data={error:r.text};}
+  if(r.status<200||r.status>=300){
+    throw new Error((data&&data.error)||('HTTP '+r.status));
+  }
+  return data;
 }
 function serialFetch(url,opts,timeoutOverride){
   serialBusyCount++;

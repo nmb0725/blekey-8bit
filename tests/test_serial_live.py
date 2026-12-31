@@ -238,6 +238,91 @@ class TestSerialLive(unittest.TestCase):
         self.assertEqual(len(replies), 1)
         self.assertEqual(self._parse_reply(replies[0])[1], "9")
 
+    def test_tap_runs_hold_repeat_once(self):
+        async def scenario():
+            i = 2
+            registry = macros.get_macro_registry()
+            ble_app.button_macros[i] = registry["LEFT_CLICK_SPAM"]
+            ble_app.button_hold_macros[i] = registry["UP"]
+            reports = ble_app.ble_hid._ble.notifications
+            reports.clear()
+            for value in (0, 1):
+                ble_app.button_pins[i].value(value)
+                await ble_app._scan_once()
+                await asyncio.sleep(ble_app.debounce_ms / 1000 + 0.01)
+                await ble_app._scan_once()
+            await asyncio.sleep(0.25)
+            self.assertFalse(ble_app.auto_enabled[i])
+            self.assertIsNone(ble_app.active_tasks[i])
+            self.assertEqual([buf[0] for _, rep, buf in reports if rep == ble_app.ble_hid.m_rep], [1, 0])
+
+        asyncio.run(scenario())
+
+    def test_tap_preserves_toggle_and_releases_one_shot_modifiers(self):
+        async def scenario():
+            macro = macros._mk_macro(
+                [macros.KeyEvent(delay=10, action="press", modifier=1, keycode=4)],
+                long_press=1, auto_interval=50, cancel=0,
+            )
+            ble_app._trigger_macro_press(2, macro, is_tap=True)
+            await asyncio.sleep(0)
+            self.assertEqual(ble_app.ble_hid._mods, 1)
+            await asyncio.sleep(0.04)
+            self.assertEqual(ble_app.ble_hid._mods, 0)
+            self.assertEqual(ble_app.ble_hid._keys, [])
+            toggle = macros.get_macro_registry()["W_SWITCH"]
+            for enabled in (True, False):
+                ble_app._trigger_macro_press(2, toggle, is_tap=True)
+                await asyncio.sleep(0)
+                self.assertEqual(ble_app.auto_enabled[2], enabled)
+
+        asyncio.run(scenario())
+
+    def test_resize_during_pending_tasks(self):
+        async def scenario():
+            cfg = settings.load_settings()["button_configs"]
+            macro = macros.get_macro_registry()["LEFT_CLICK_SPAM"]
+            for restore in (False, True):
+                i = len(cfg) - 1
+                ble_app._trigger_macro_press(i, macro)
+                timer = asyncio.create_task(ble_app._tap_hold_timer(i, macro, ble_app.tap_hold_tokens[i]))
+                ble_app.tap_hold_tasks[i] = timer
+                old = [ble_app.active_tasks[i], timer]
+                await asyncio.sleep(0)
+                settings.save_settings({"button_configs": cfg[:-1]})
+                ble_app.reload_config()
+                if restore:
+                    settings.save_settings({"button_configs": cfg})
+                    ble_app.reload_config()
+                    ble_app._trigger_macro_press(i, macro)
+                    new = ble_app.active_tasks[i]
+                results = await asyncio.gather(*old, return_exceptions=True)
+                for result in results:
+                    self.assertTrue(result is None or isinstance(result, asyncio.CancelledError), result)
+                if restore:
+                    self.assertIs(ble_app.active_tasks[i], new)
+                    ble_app._stop_all_macros()
+                    await asyncio.gather(new, return_exceptions=True)
+                else:
+                    settings.save_settings({"button_configs": cfg})
+                    ble_app.reload_config()
+
+        asyncio.run(scenario())
+
+    def test_default_profile_pin_reload(self):
+        cfg = settings.load_settings()["button_configs"]
+        cfg[0]["pin"] = 4
+        for _ in range(2):
+            before = ble_app.button_pins[0]
+            code, body, _ = api_router.dispatch(
+                "POST", "/api/profile/Default", json.dumps(cfg), ble_app._build_serial_ctx()
+            )
+            self.assertEqual(code, 200)
+            self.assertTrue(body["applied"])
+            self.assertEqual(ble_app.button_pins[0].pin, 4)
+            if before.pin == 4:
+                self.assertIs(ble_app.button_pins[0], before)
+
     def test_ble_app_live_hot_reload_and_test_mute(self):
         ctx = ble_app._build_serial_ctx()
 
@@ -343,6 +428,52 @@ class TestSerialLive(unittest.TestCase):
                 ble_app.time.ticks_ms = orig_ticks
 
         asyncio.run(mute_scenario())
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_serial_terminal_reply_and_ack_retry(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "web_config.html"), encoding="utf-8") as f:
+            html = f.read()
+        self.assertEqual(html.count("serialTooLarge:"), 2)
+        js = html[html.index("function toAsciiJson"):html.index("function serialFetch(")]
+        js += r"""
+const assert = require('node:assert/strict');
+const serialConnected = true, serialWaiters = {}, tr = k => k;
+let serialReqSeq = 1, writes = [], mode = 'reject', dropped = false;
+const setTimeout = (fn, ms) => global.setTimeout(fn, ms === 4000 ? 10 : ms);
+const serialWriter = {write(buf) {
+  const line = new TextDecoder().decode(buf).trim();
+  writes.push(line);
+  const [cmd,id,seq] = line.split(' ');
+  if(cmd === '@@BEGIN') return _handleSerialLine('@@ACK '+id+' 0');
+  if(cmd === '@@CHUNK') {
+    if(mode === 'reject') return _handleSerialLine('@@RES '+id+' 413 {"error":"device limit"}');
+    if(mode === 'err') return _handleSerialLine('@@ERR '+id+' no_pending');
+    if(!dropped) { dropped = true; return; }
+    return _handleSerialLine('@@ACK '+id+' '+(+seq+1));
+  }
+  _handleSerialLine('@@RES '+id+' 200 {"ok":true}');
+}};
+const post = body => _serialExec('/api/settings',{method:'POST',body});
+(async () => {
+  await assert.rejects(post('蓝'.repeat(1366)), /Payload too large|serialTooLarge/);
+  assert.equal(writes.length,0);
+  await assert.rejects(post('x'.repeat(100)), /device limit/);
+  assert.equal(writes.length,2);
+  mode = 'err';
+  await assert.rejects(post('x'.repeat(100)), /no_pending/);
+  assert.equal(writes.length,4);
+  mode = 'retry';
+  writes = [];
+  assert.deepEqual(await post('x'.repeat(8192)), {ok:true});
+  assert.equal(writes[1],writes[2]);
+  assert.equal(writes.length,89);
+  assert.deepEqual(await post('{}'), {ok:true});
+  assert.deepEqual(Object.keys(serialWaiters),[]);
+})().catch(e => {console.error(e);process.exitCode=1;});
+"""
+        proc = subprocess.run(["node", "-"], input=js, encoding="utf-8", capture_output=True, timeout=5)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_frontend_js_syntax_and_to_ascii_json(self):
         node = shutil.which("node")
