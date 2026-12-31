@@ -121,6 +121,8 @@ mpremote connect COM3 \
   fs cp hid_device.py :hid_device.py + \
   fs cp macros.py :macros.py + \
   fs cp settings.py :settings.py + \
+  fs cp api_router.py :api_router.py + \
+  fs cp serial_config.py :serial_config.py + \
   fs cp wifi_manager.py :wifi_manager.py + \
   fs cp web_config.py :web_config.py + \
   fs cp web_config.html :web_config.html + \
@@ -148,8 +150,9 @@ ser.open()
 ### 上机前与上机后验证清单
 
 1. **本地验证（上机前）**：
-   - `python -m py_compile main.py ble_app.py config_app.py hid_device.py macros.py settings.py wifi_manager.py web_config.py`
-   - `python -m unittest discover -s tests -v`（覆盖配置校验、宏引擎、6KRO、BLE IRQ 常量与延迟写盘、模式分发、录制器 JS 逻辑等）
-2. **实机双模式闭环（上机后）**：
+   - `python -m py_compile main.py ble_app.py config_app.py hid_device.py macros.py settings.py api_router.py serial_config.py wifi_manager.py web_config.py`
+   - `python -m unittest discover -s tests -v`（覆盖配置校验、宏引擎、6KRO、BLE IRQ 常量与延迟写盘、模式分发、共享路由、串口分片协议、热重载/静音测试、录制器 JS 逻辑等）
+2. **实机双模式与串口实时热生效闭环（上机后）**：
    - **Web 配置模式**：确认串口打印 `Network ready (STA|AP)` 与 `Web server listening on 0.0.0.0:80`，并从 PC 实测访问 `/`、`/editor`（返回 `200` 及 `gzip`）、`/api/settings`、`/api/pins`、`/api/custom_macros`。
    - **BLE 正常模式**：调用 `POST /api/reboot` 后确认重启直进 BLE 模式，串口出现 `Starting advertising` 与 `BLE System Started`，**无 Traceback、无 panic、未再次误入配置模式**。
+   - **USB 串口实时热生效（Web Serial）**：通过 `https://`（如 GitHub Pages）或 `http://localhost:8000/web_config.html`（`python -m http.server 8000`）用桌面版 Chrome/Edge 打开控制台（`file://` 会被 Secure Context 策略禁用 `navigator.serial`）。首次 `port.open()` 可能触发一次 CP210x 硬件复位，前端会自动重试 `GET /api/ping` 约 4.5 s 等待上线；大 JSON 载荷按 96 字符停等 ACK 分片（适配 ESP32 UART0 128 B 硬件 RX FIFO），纯 7-bit ASCII（中文用 `\uXXXX`）避免编码截断；按键测试通过 `/api/pins?mute=1` 自动短时静音蓝牙输出。

@@ -44,8 +44,10 @@ class TestMainHID(unittest.TestCase):
             fw_main.tap_hold_tasks[i] = None
             fw_main.tap_hold_tokens[i] = 0
             fw_main.hold_fired[i] = False
+            fw_main.suppress_release[i] = False
             fw_main.button_held_key[i] = None
             fw_main.button_held_mouse[i] = 0
+        fw_main.profile_combo_latched = False
         fw_main.power_saving = False
         fw_main.config_mode_trigger = False
 
@@ -372,6 +374,344 @@ class TestMainHID(unittest.TestCase):
                 config_app.time.ticks_ms = orig_ticks
                 web_config.LAST_HTTP_MS = orig_last
                 config_app.asyncio.sleep_ms = orig_sleep
+
+        asyncio.run(scenario())
+
+    def test_profile_switch_debounce_and_no_release_false_trigger(self):
+        async def scenario():
+            orig_pins = list(fw_main.button_pins)
+            orig_macros = list(fw_main.button_macros)
+            orig_hold = list(fw_main.button_hold_macros)
+            orig_trig = list(fw_main.trigger_indices)
+            orig_prof = list(fw_main.profile_switch_indices)
+            orig_active = fw_main.ACTIVE_PROFILE
+            orig_profiles = list(fw_main.PROFILES)
+            orig_settings = fw_main.SETTINGS
+            orig_deb = fw_main.debounce_ms
+            orig_ticks = fw_main.time.ticks_ms
+            orig_flash = fw_main._flash_led
+            clock = [1000]
+            fw_main.time.ticks_ms = lambda: clock[0]
+
+            async def noop_flash(*a, **kw):
+                pass
+
+            fw_main._flash_led = noop_flash
+            base_cfgs = settings.load_settings()["button_configs"]
+            game_cfgs = [dict(c) for c in base_cfgs]
+            game_cfgs[0]["macro"] = "UP"
+            game_cfgs[0]["hold_macro"] = "DOWN"
+            settings.save_profile("GameA", game_cfgs)
+
+            p0 = mp_mock.MockPin(5, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            fw_main.button_pins[0] = p0
+            for k in range(1, len(fw_main.button_pins)):
+                fw_main.button_pins[k] = None
+            fw_main.button_macros[0] = None
+            fw_main.button_hold_macros[0] = None
+            fw_main.trigger_indices = []
+            fw_main.profile_switch_indices = [0]
+            fw_main.profile_combo_latched = False
+            fw_main.ACTIVE_PROFILE = "Default"
+            fw_main.PROFILES = settings.list_profiles()
+            fw_main.SETTINGS = settings.load_settings()
+            fw_main.debounce_ms = 20
+            try:
+                # 1. Short glitch (< debounce_ms) does not switch profile
+                p0._value = 0
+                clock[0] = 1000
+                await fw_main._scan_once()
+                clock[0] = 1010
+                p0._value = 1
+                await fw_main._scan_once()
+                clock[0] = 1040
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                self.assertEqual(fw_main.ble_hid._keys, [])
+
+                # 2. Stable press (>= debounce_ms) switches once to GameA
+                p0._value = 0
+                clock[0] = 1100
+                await fw_main._scan_once()
+                clock[0] = 1119
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                clock[0] = 1120
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "GameA")
+                self.assertTrue(fw_main.profile_combo_latched)
+                self.assertTrue(fw_main.suppress_release[0])
+                self.assertEqual(fw_main.ble_hid._keys, [])
+                self.assertIsNone(fw_main.tap_hold_tasks[0])
+                fw_main.ble_hid._ble.notifications.clear()
+
+                # 3. Release bounce does not double-switch back to Default
+                p0._value = 1
+                clock[0] = 1150
+                await fw_main._scan_once()
+                p0._value = 0
+                clock[0] = 1160
+                await fw_main._scan_once()
+                p0._value = 1
+                clock[0] = 1165
+                await fw_main._scan_once()
+                clock[0] = 1185
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "GameA")
+                self.assertFalse(fw_main.profile_combo_latched)
+                self.assertFalse(fw_main.suppress_release[0])
+
+                # 4. Stable release must NOT falsely fire GameA's tap macro (UP)
+                await asyncio.sleep(0.01)
+                self.assertEqual(fw_main.ble_hid._keys, [])
+                self.assertEqual(fw_main.ble_hid._ble.notifications, [])
+                self.assertEqual(fw_main.transient_tasks, [])
+
+                # 5. Clean re-press switches back to Default
+                p0._value = 0
+                clock[0] = 1220
+                await fw_main._scan_once()
+                clock[0] = 1240
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                await asyncio.sleep(0.01)
+            finally:
+                fw_main._stop_all_macros()
+                fw_main.button_pins[:] = orig_pins
+                fw_main.button_macros[:] = orig_macros
+                fw_main.button_hold_macros[:] = orig_hold
+                fw_main.trigger_indices = orig_trig
+                fw_main.profile_switch_indices = orig_prof
+                fw_main.ACTIVE_PROFILE = orig_active
+                fw_main.PROFILES = orig_profiles
+                fw_main.SETTINGS = orig_settings
+                fw_main.debounce_ms = orig_deb
+                fw_main.time.ticks_ms = orig_ticks
+                fw_main._flash_led = orig_flash
+
+        asyncio.run(scenario())
+
+    def test_profile_switch_combo_staggered_release_and_held_other_key(self):
+        async def scenario():
+            orig_pins = list(fw_main.button_pins)
+            orig_macros = list(fw_main.button_macros)
+            orig_hold = list(fw_main.button_hold_macros)
+            orig_trig = list(fw_main.trigger_indices)
+            orig_prof = list(fw_main.profile_switch_indices)
+            orig_active = fw_main.ACTIVE_PROFILE
+            orig_profiles = list(fw_main.PROFILES)
+            orig_settings = fw_main.SETTINGS
+            orig_deb = fw_main.debounce_ms
+            orig_ticks = fw_main.time.ticks_ms
+            orig_flash = fw_main._flash_led
+            clock = [2000]
+            fw_main.time.ticks_ms = lambda: clock[0]
+
+            async def noop_flash(*a, **kw):
+                pass
+
+            fw_main._flash_led = noop_flash
+            base_cfgs = settings.load_settings()["button_configs"]
+            game_cfgs = [dict(c) for c in base_cfgs]
+            for k in (0, 1, 2):
+                game_cfgs[k]["macro"] = "UP"
+                game_cfgs[k]["hold_macro"] = "DOWN"
+            settings.save_profile("GameA", game_cfgs)
+
+            p0 = mp_mock.MockPin(5, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            p1 = mp_mock.MockPin(18, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            p2 = mp_mock.MockPin(26, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            fw_main.button_pins[0] = p0
+            fw_main.button_pins[1] = p1
+            fw_main.button_pins[2] = p2
+            for k in range(3, len(fw_main.button_pins)):
+                fw_main.button_pins[k] = None
+            fw_main.button_macros[0] = None
+            fw_main.button_macros[1] = None
+            fw_main.button_macros[2] = macros._mk_macro([], key=0x52)
+            fw_main.button_hold_macros[0] = None
+            fw_main.button_hold_macros[1] = None
+            fw_main.button_hold_macros[2] = None
+            fw_main.trigger_indices = []
+            fw_main.profile_switch_indices = [0, 1]
+            fw_main.profile_combo_latched = False
+            fw_main.ACTIVE_PROFILE = "Default"
+            fw_main.PROFILES = settings.list_profiles()
+            fw_main.SETTINGS = settings.load_settings()
+            fw_main.debounce_ms = 20
+            try:
+                # Hold key 2 down (UP)
+                p2._value = 0
+                clock[0] = 2000
+                await fw_main._scan_once()
+                clock[0] = 2020
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ble_hid._keys, [0x52])
+
+                # Staggered combo press: 0 then 1
+                p0._value = 0
+                clock[0] = 2040
+                await fw_main._scan_once()
+                p1._value = 0
+                clock[0] = 2050
+                await fw_main._scan_once()
+                clock[0] = 2060
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                clock[0] = 2070
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "GameA")
+                self.assertEqual(fw_main.ble_hid._keys, [])
+                fw_main.ble_hid._ble.notifications.clear()
+
+                # Staggered release of 0, then 1, then 2 -> ZERO tap macros
+                p0._value = 1
+                clock[0] = 2100
+                await fw_main._scan_once()
+                clock[0] = 2120
+                await fw_main._scan_once()
+                p1._value = 1
+                clock[0] = 2140
+                await fw_main._scan_once()
+                clock[0] = 2160
+                await fw_main._scan_once()
+                p2._value = 1
+                clock[0] = 2180
+                await fw_main._scan_once()
+                clock[0] = 2200
+                await fw_main._scan_once()
+                await asyncio.sleep(0.01)
+                self.assertEqual(fw_main.ble_hid._keys, [])
+                self.assertEqual(fw_main.ble_hid._ble.notifications, [])
+                self.assertFalse(fw_main.suppress_release[0])
+                self.assertFalse(fw_main.suppress_release[1])
+                self.assertFalse(fw_main.suppress_release[2])
+
+                # Fresh press+release of key 2 triggers GameA tap macro (UP = 0x52)
+                p2._value = 0
+                clock[0] = 2240
+                await fw_main._scan_once()
+                clock[0] = 2260
+                await fw_main._scan_once()
+                p2._value = 1
+                clock[0] = 2280
+                await fw_main._scan_once()
+                clock[0] = 2300
+                await fw_main._scan_once()
+                await asyncio.sleep(0)
+                self.assertEqual(fw_main.ble_hid._keys, [0x52])
+                await asyncio.sleep(0.05)
+                self.assertEqual(fw_main.ble_hid._keys, [])
+            finally:
+                fw_main._stop_all_macros()
+                fw_main.button_pins[:] = orig_pins
+                fw_main.button_macros[:] = orig_macros
+                fw_main.button_hold_macros[:] = orig_hold
+                fw_main.trigger_indices = orig_trig
+                fw_main.profile_switch_indices = orig_prof
+                fw_main.ACTIVE_PROFILE = orig_active
+                fw_main.PROFILES = orig_profiles
+                fw_main.SETTINGS = orig_settings
+                fw_main.debounce_ms = orig_deb
+                fw_main.time.ticks_ms = orig_ticks
+                fw_main._flash_led = orig_flash
+
+        asyncio.run(scenario())
+
+    def test_trigger_combo_overlap_with_profile_switch_no_accidental_switch(self):
+        async def scenario():
+            orig_pins = list(fw_main.button_pins)
+            orig_macros = list(fw_main.button_macros)
+            orig_hold = list(fw_main.button_hold_macros)
+            orig_trig = list(fw_main.trigger_indices)
+            orig_prof = list(fw_main.profile_switch_indices)
+            orig_active = fw_main.ACTIVE_PROFILE
+            orig_profiles = list(fw_main.PROFILES)
+            orig_settings = fw_main.SETTINGS
+            orig_deb = fw_main.debounce_ms
+            orig_lp = fw_main.long_press_ms
+            orig_ticks = fw_main.time.ticks_ms
+            orig_cfg_mode = fw_main.config_mode
+            clock = [3000]
+            fw_main.time.ticks_ms = lambda: clock[0]
+            cfg_called = []
+
+            async def fake_cfg_mode():
+                cfg_called.append(True)
+
+            fw_main.config_mode = fake_cfg_mode
+            base_cfgs = settings.load_settings()["button_configs"]
+            game_cfgs = [dict(c) for c in base_cfgs]
+            settings.save_profile("GameA", game_cfgs)
+
+            p0 = mp_mock.MockPin(5, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            p1 = mp_mock.MockPin(18, mp_mock.MockPin.IN, mp_mock.MockPin.PULL_UP)
+            fw_main.button_pins[0] = p0
+            fw_main.button_pins[1] = p1
+            for k in range(2, len(fw_main.button_pins)):
+                fw_main.button_pins[k] = None
+            fw_main.button_macros[0] = macros._mk_macro([], key=0x52)
+            fw_main.button_macros[1] = macros._mk_macro([], key=0x51)
+            fw_main.button_hold_macros[0] = macros._mk_macro([], key=0x50)
+            fw_main.button_hold_macros[1] = macros._mk_macro([], key=0x4F)
+            fw_main.trigger_indices = [0, 1]
+            fw_main.profile_switch_indices = [0]
+            fw_main.profile_combo_latched = False
+            fw_main.ACTIVE_PROFILE = "Default"
+            fw_main.PROFILES = settings.list_profiles()
+            fw_main.SETTINGS = settings.load_settings()
+            fw_main.debounce_ms = 20
+            fw_main.long_press_ms = 3000
+            try:
+                # Press [0, 1] together and hold for 500ms
+                p0._value = 0
+                p1._value = 0
+                clock[0] = 3000
+                await fw_main._scan_once()
+                clock[0] = 3020
+                await fw_main._scan_once()
+                clock[0] = 3520
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                self.assertEqual(cfg_called, [])
+                self.assertTrue(fw_main.profile_combo_latched)
+                self.assertTrue(fw_main.suppress_release[0])
+                self.assertTrue(fw_main.suppress_release[1])
+
+                # Release 1 first, then 0 -> must not switch profile or trigger tap macros
+                p1._value = 1
+                clock[0] = 3550
+                await fw_main._scan_once()
+                clock[0] = 3570
+                await fw_main._scan_once()
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                p0._value = 1
+                clock[0] = 3600
+                await fw_main._scan_once()
+                clock[0] = 3620
+                await fw_main._scan_once()
+                await asyncio.sleep(0.01)
+                self.assertEqual(fw_main.ACTIVE_PROFILE, "Default")
+                self.assertEqual(cfg_called, [])
+                self.assertFalse(fw_main.profile_combo_latched)
+                self.assertFalse(fw_main.suppress_release[0])
+                self.assertFalse(fw_main.suppress_release[1])
+                self.assertEqual(fw_main.ble_hid._keys, [])
+                self.assertEqual(fw_main.ble_hid._ble.notifications, [])
+            finally:
+                fw_main._stop_all_macros()
+                fw_main.button_pins[:] = orig_pins
+                fw_main.button_macros[:] = orig_macros
+                fw_main.button_hold_macros[:] = orig_hold
+                fw_main.trigger_indices = orig_trig
+                fw_main.profile_switch_indices = orig_prof
+                fw_main.ACTIVE_PROFILE = orig_active
+                fw_main.PROFILES = orig_profiles
+                fw_main.SETTINGS = orig_settings
+                fw_main.debounce_ms = orig_deb
+                fw_main.long_press_ms = orig_lp
+                fw_main.time.ticks_ms = orig_ticks
+                fw_main.config_mode = orig_cfg_mode
 
         asyncio.run(scenario())
 

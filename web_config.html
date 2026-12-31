@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <title>BLEKey-8bit 控制台</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script>(function(){var t=localStorage.getItem('blekey_theme');if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.dataset.theme=t;var l=localStorage.getItem('blekey_lang');if(!l)l=(navigator.language||'zh').toLowerCase().indexOf('zh')===0?'zh':'en';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;})();</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23BD5735'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='system-ui,sans-serif' font-size='14' font-weight='700' fill='%23FFFFFF'%3E8B%3C/text%3E%3C/svg%3E">
+<script>(function(){var p=location.pathname;if(p&&p.charAt(p.length-1)!=='/'&&!/\.html?$/i.test(p)){location.replace(p+'/'+location.search+location.hash);return;}var t=localStorage.getItem('blekey_theme');if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.dataset.theme=t;var l=localStorage.getItem('blekey_lang');if(!l)l=(navigator.language||'zh').toLowerCase().indexOf('zh')===0?'zh':'en';document.documentElement.lang=l==='en'?'en':'zh-CN';document.documentElement.dataset.lang=l;})();</script>
 <style>
 :root{
   color-scheme:dark;
@@ -47,6 +48,15 @@ body{margin:0;min-height:100vh;background-color:var(--bg);background-image:var(-
 .pill{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;background:var(--surf2);border:1px solid var(--bd);color:var(--mut)}
 .pill.ip{color:var(--acc-text);background:var(--acc-bg);border-color:var(--acc-bd)}
 .pill.ip::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-bg)}
+.pill.ip.ble-adv::before{background:var(--warn);box-shadow:0 0 0 3px var(--warn-bg)}
+.pill.ip.ble-off::before{background:var(--mut2);box-shadow:none}
+.serial-card{display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-color:var(--acc-bd)}
+.serial-card.show{display:flex}
+.serial-card .sc-msg{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.55}
+.emodal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px}
+.emodal.show{display:flex}
+.emodal-box{width:min(1020px,100%);height:min(92vh,880px);border-radius:14px;overflow:hidden;border:1px solid var(--bd2);background:var(--bg);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.emodal-box iframe{width:100%;height:100%;border:0;display:block}
 .pill.dirty{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-bd);display:none}
 .pill.dirty.show{display:inline-flex}
 .top-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -192,12 +202,24 @@ input:focus-visible,select:focus-visible,:focus-visible{outline:2px solid var(--
       </div>
     </div>
     <div class="top-act">
+      <button class="btn btn-sm btn-acc" id="btn-serial" type="button" onclick="toggleSerial()" style="display:none;height:34px">🔌 连接 USB 串口</button>
       <button class="btn btn-sm" id="lang-btn" type="button" onclick="toggleLang()" style="height:34px;min-width:44px;font-weight:600" title="Switch Language">EN</button>
       <button class="btn btn-icon" id="theme-btn" type="button" onclick="toggleTheme()" title="切换亮/暗色主题">☀</button>
       <button class="btn btn-pri" id="btn-save" onclick="save()" data-i18n="save">保存设置</button>
       <button class="btn btn-dan" id="btn-reboot" onclick="reboot()" data-i18n="saveReboot">保存并重启</button>
     </div>
   </header>
+
+  <div class="card serial-card" id="serial-card">
+    <div class="ttl">
+      <span class="card-ic ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>
+      <div>
+        <h2 id="serial-title" data-i18n="serialCardTitle">USB 串口实时配置（免 WiFi / 零安装）</h2>
+        <div class="sc-msg" id="serial-msg" data-i18n="serialCardHint">点击右侧按钮连接已插入电脑的 ESP32，蓝牙保持在线，修改按键与宏立即生效（无需常驻程序）。首次连接可能会触发一次约 2 秒的自动复位。</div>
+      </div>
+    </div>
+    <button class="btn btn-pri" id="btn-serial-card" type="button" onclick="toggleSerial()" data-i18n="serialConnect">🔌 连接 USB 串口</button>
+  </div>
 
   <div class="nav-row">
     <nav class="tabs">
@@ -372,6 +394,7 @@ input:focus-visible,select:focus-visible,:focus-visible{outline:2px solid var(--
   </section>
   <div class="foot" data-i18n="footer">BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB</div>
 </div>
+<div id="editor-modal" class="emodal"><div class="emodal-box"><iframe id="editor-frame" title="Macro Editor"></iframe></div></div>
 <div id="toast"></div>
 
 <script>
@@ -451,7 +474,26 @@ var I18N={
     saveReject:'设备拒绝保存',savedOk:'设置已保存（重启后生效）',saveFail:'保存失败: {0}',
     rebooting:'已保存，设备重启中…',saveCancelReboot:'保存失败，已取消重启',errPrefix:'出错: {0}',
     backOnline:'设备已重新上线，正在刷新…',pollTimeout:'60秒未连回设备，请确认设备处于配置模式后手动刷新',
-    unloadWarn:'有未保存的修改'
+    unloadWarn:'有未保存的修改',
+    serialConnect:'🔌 连接 USB 串口',serialDisconnect:'⏏ 断开串口',serialConnecting:'连接中…',
+    serialCardTitle:'USB 串口实时配置（免 WiFi / 零安装）',
+    serialCardHint:'点击按钮连接已插入电脑的 ESP32，蓝牙保持在线，修改按键与宏立即生效。首次连接可能会触发一次约 2 秒的自动复位。',
+    serialFileHint:'Chrome / Edge 禁止直接通过 file:// 访问串口。请使用 https://（如 GitHub Pages）打开本页面，或在项目目录运行 python -m http.server 8000 后访问 http://localhost:8000/web_config.html 。',
+    serialUnsupported:'当前浏览器不支持 Web Serial API，请使用桌面版 Chrome 或 Edge。',
+    serialConnOk:'USB 串口已连接，实时热生效模式就绪',
+    serialConnFail:'串口连接失败: {0}',serialDisconnected:'USB 串口已断开',
+    serialNotConn:'请先连接 USB 串口',serialBootWait:'正在等待设备启动就绪…',
+    serialTimeout:'设备无响应，请确认已刷入最新版固件',
+    saveApply:'保存并立即生效',rebootOnly:'重启设备',
+    navTipLive:'⚡ 实时热生效模式：修改按键/宏立即生效，蓝牙不断连',
+    savedLiveOk:'已保存并立即生效！',
+    savedNeedReconnect:'已保存生效（蓝牙名称将在下次重连后更新）',
+    importedLive:'配置已恢复并立即生效！',
+    switchProfileNow:'立即切换图层',profSwitchedLive:'已实时切换至图层「{0}」',
+    pinTestLiveHint:'按键测试中（已自动静音蓝牙输出，停止后自动恢复）',
+    bleConnected:'BLE 已连接',bleAdvertising:'BLE 广播中',bleUnknown:'USB',
+    bleClearedLive:'蓝牙配对已清除（重启设备后重新配对）',
+    rebootConfirm:'确定立即重启 ESP32 吗？'
   },
   en:{
     docTitle:'BLEKey-8bit v3.0 Console',
@@ -527,7 +569,26 @@ var I18N={
     saveReject:'Save rejected by device',savedOk:'Saved (reboot to apply)',saveFail:'Save failed: {0}',
     rebooting:'Saved, rebooting device…',saveCancelReboot:'Save failed, reboot cancelled',errPrefix:'Error: {0}',
     backOnline:'Device is back online, reloading…',pollTimeout:'Device unreachable after 60s; check connection and refresh manually',
-    unloadWarn:'Unsaved changes'
+    unloadWarn:'Unsaved changes',
+    serialConnect:'🔌 Connect USB Serial',serialDisconnect:'⏏ Disconnect',serialConnecting:'Connecting…',
+    serialCardTitle:'USB Serial Live Config (No WiFi / Zero Install)',
+    serialCardHint:'Connect your plugged-in ESP32 to edit keymaps & macros live without dropping BLE. First connect may briefly reset the board (~2s).',
+    serialFileHint:'Chrome / Edge blocks Web Serial on file:// URLs. Open via https:// (e.g. GitHub Pages), or run python -m http.server 8000 and open http://localhost:8000/web_config.html .',
+    serialUnsupported:'Web Serial API is not supported in this browser. Use desktop Chrome or Edge.',
+    serialConnOk:'USB Serial connected — live hot-reload active',
+    serialConnFail:'Serial connect failed: {0}',serialDisconnected:'USB Serial disconnected',
+    serialNotConn:'Connect USB Serial first',serialBootWait:'Waiting for device to boot…',
+    serialTimeout:'No response from device; confirm latest firmware is flashed',
+    saveApply:'Save & Apply',rebootOnly:'Reboot',
+    navTipLive:'⚡ Live mode: keymap & macro changes apply immediately without dropping BLE',
+    savedLiveOk:'Saved & applied live!',
+    savedNeedReconnect:'Applied (new BLE name takes effect on reconnect)',
+    importedLive:'Backup restored & applied live!',
+    switchProfileNow:'Switch Profile Now',profSwitchedLive:'Switched live to profile "{0}"',
+    pinTestLiveHint:'Pin Test active (BLE output muted while testing)',
+    bleConnected:'BLE Connected',bleAdvertising:'BLE Advertising',bleUnknown:'USB',
+    bleClearedLive:'BLE pairing cleared (reboot to re-pair)',
+    rebootConfirm:'Reboot the ESP32 now?'
   }
 };
 function tr(k){
@@ -537,6 +598,13 @@ function tr(k){
 }
 var M=[], CM=[], PRESETS=[], PROFILES=['Default'], S=null, TRIG=[], PSWITCH=[];
 var activeProfile='Default', curProfile='Default', curBtnConfigs=[], lastNet={ip:'--',mode:''};
+var transportMode='http', liveMode=false, bleConnected=null;
+var serialPort=null, serialReader=null, serialWriter=null, serialConnected=false, serialConnecting=false;
+var serialReadDone=null, serialRxBuf='', serialDecoder=null, serialReqSeq=1, serialWaiters={};
+var serialQueue=Promise.resolve(), serialBusyCount=0, serialStatusTimer=null, serialRebooting=false;
+var hasSerialApi=(typeof navigator!=='undefined'&&'serial' in navigator);
+var isFileProto=(typeof location!=='undefined'&&location.protocol==='file:');
+var isHttpsProto=(typeof location!=='undefined'&&location.protocol==='https:');
 var pinTestTimer=null;
 var dirty=false, dirtyBtns=false, dirtySys=false, toastTimer=null;
 var FORBIDDEN_PINS=[6,7,8,9,10,11];
@@ -556,6 +624,56 @@ function toggleTheme(){
   try{localStorage.setItem('blekey_theme',next);}catch(e){}
   syncThemeBtn();
 }
+function updateStatusPill(){
+  var ipEl=document.getElementById('ip-pill');
+  if(!ipEl)return;
+  ipEl.classList.remove('ble-adv','ble-off');
+  if(transportMode==='serial'){
+    if(!serialConnected){
+      ipEl.textContent=tr('bleUnknown');
+      ipEl.classList.add('ble-off');
+    }else if(bleConnected===true){
+      ipEl.textContent='USB · '+tr('bleConnected');
+    }else if(bleConnected===false){
+      ipEl.textContent='USB · '+tr('bleAdvertising');
+      ipEl.classList.add('ble-adv');
+    }else{
+      ipEl.textContent='USB-Serial';
+    }
+    return;
+  }
+  var mTag=(lastNet.mode==='AP')?tr('netAp'):(lastNet.mode==='STA'?tr('netSta'):'');
+  ipEl.textContent=mTag+(lastNet.ip||'--');
+}
+function syncSerialUi(){
+  var showBtn=hasSerialApi||isFileProto||transportMode==='serial';
+  var bTop=document.getElementById('btn-serial');
+  var bCard=document.getElementById('btn-serial-card');
+  var card=document.getElementById('serial-card');
+  var msg=document.getElementById('serial-msg');
+  if(bTop){
+    bTop.style.display=showBtn?'inline-flex':'none';
+    bTop.disabled=serialConnecting;
+    bTop.textContent=tr(serialConnecting?'serialConnecting':(serialConnected?'serialDisconnect':'serialConnect'));
+    bTop.classList.toggle('btn-dan',serialConnected);
+    bTop.classList.toggle('btn-acc',!serialConnected);
+  }
+  if(bCard){
+    bCard.disabled=serialConnecting||!hasSerialApi||!window.isSecureContext;
+    bCard.textContent=tr(serialConnecting?'serialConnecting':'serialConnect');
+  }
+  if(msg){
+    if(isFileProto||!window.isSecureContext){
+      msg.textContent=tr('serialFileHint');
+    }else if(!hasSerialApi){
+      msg.textContent=tr('serialUnsupported');
+    }else{
+      msg.textContent=tr('serialCardHint');
+    }
+  }
+  if(card)card.classList.toggle('show',transportMode==='serial'&&!serialConnected);
+  updateStatusPill();
+}
 function applyLang(){
   document.title=tr('docTitle');
   var lb=document.getElementById('lang-btn');
@@ -566,9 +684,13 @@ function applyLang(){
   if(pw&&pwb)pwb.textContent=tr(pw.type==='password'?'show':'hide');
   var ptb=document.getElementById('pin-test-btn');
   if(ptb)ptb.textContent=tr(pinTestTimer?'pinTesting':'pinTest');
-  var mTag=(lastNet.mode==='AP')?tr('netAp'):(lastNet.mode==='STA'?tr('netSta'):'');
-  var ipEl=document.getElementById('ip-pill');
-  if(ipEl)ipEl.textContent=mTag+(lastNet.ip||'--');
+  var nt=document.getElementById('nav-tip');
+  if(nt)nt.textContent=tr(liveMode?'navTipLive':'navTip');
+  var pab=document.getElementById('prof-active-btn');
+  if(pab)pab.textContent=tr(liveMode?'switchProfileNow':'setBootProfile');
+  if(!saveBtn.disabled)saveBtn.textContent=tr(liveMode?'saveApply':'save');
+  if(!rebootBtn.disabled)rebootBtn.textContent=tr(liveMode?'rebootOnly':'saveReboot');
+  syncSerialUi();
   syncThemeBtn();
 }
 function toggleLang(){
@@ -629,10 +751,246 @@ function setDirtySys(v){
 }
 function setBusy(b){
   saveBtn.disabled=b;rebootBtn.disabled=b;
-  saveBtn.textContent=tr(b?'saving':'save');
-  rebootBtn.textContent=tr(b?'processing':'saveReboot');
+  saveBtn.textContent=tr(b?'saving':(liveMode?'saveApply':'save'));
+  rebootBtn.textContent=tr(b?'processing':(liveMode?'rebootOnly':'saveReboot'));
+}
+function toAsciiJson(s){
+  return String(s||'').replace(/[\u007f-\uffff]/g,function(ch){
+    return '\\u'+('0000'+ch.charCodeAt(0).toString(16)).slice(-4);
+  });
+}
+function _failAllSerialWaiters(msg){
+  Object.keys(serialWaiters).forEach(function(k){
+    var w=serialWaiters[k];
+    delete serialWaiters[k];
+    clearTimeout(w.t);
+    w.rej(new Error(msg));
+  });
+}
+function _waitSerialLine(key,timeoutMs){
+  return new Promise(function(res,rej){
+    var t=setTimeout(function(){
+      if(serialWaiters[key]){delete serialWaiters[key];rej(new Error(tr('reqTimeout')));}
+    },timeoutMs||5000);
+    serialWaiters[key]={res:res,rej:rej,t:t};
+  });
+}
+function _handleSerialLine(raw){
+  var line=raw.replace(/\r$/,'');
+  if(line.indexOf('@@')!==0)return;
+  var p, id, w;
+  if(line.indexOf('@@ACK ')===0){
+    p=line.split(' ');
+    if(p.length>=3){
+      id=p[1];
+      var key='A:'+id+':'+p[2];
+      w=serialWaiters[key];
+      if(w){delete serialWaiters[key];clearTimeout(w.t);w.res(p[2]);}
+    }
+  }else if(line.indexOf('@@ERR ')===0){
+    p=line.split(' ');
+    if(p.length>=3){
+      id=p[1];
+      var errMsg=p.slice(2).join(' ');
+      Object.keys(serialWaiters).forEach(function(k){
+        if(k.indexOf('A:'+id+':')===0||k==='R:'+id){
+          var ew=serialWaiters[k];
+          delete serialWaiters[k];clearTimeout(ew.t);ew.rej(new Error(errMsg));
+        }
+      });
+    }
+  }else if(line.indexOf('@@RES ')===0){
+    var s1=line.indexOf(' ',6);
+    if(s1<0)return;
+    var s2=line.indexOf(' ',s1+1);
+    if(s2<0)return;
+    id=line.slice(6,s1);
+    var status=parseInt(line.slice(s1+1,s2),10);
+    var jtxt=line.slice(s2+1);
+    w=serialWaiters['R:'+id];
+    if(w){delete serialWaiters['R:'+id];clearTimeout(w.t);w.res({status:status,text:jtxt});}
+  }
+}
+async function _serialWrite(str){
+  if(!serialWriter)throw new Error(tr('serialNotConn'));
+  var enc=new TextEncoder().encode(str);
+  await serialWriter.write(enc);
+}
+async function _serialExec(url,opts,timeoutOverride){
+  opts=opts||{};
+  if(!serialConnected||!serialWriter)throw new Error(tr('serialNotConn'));
+  var method=(opts.method||'GET').toUpperCase();
+  var bodyStr=(opts.body!==undefined&&opts.body!==null)?toAsciiJson(opts.body):'';
+  var id=String(serialReqSeq++);
+  var resP=_waitSerialLine('R:'+id,timeoutOverride||(bodyStr.length>80?15000:8000));
+  try{
+    if(bodyStr.length<=80){
+      await _serialWrite('@@REQ '+id+' '+method+' '+url+(bodyStr?' '+bodyStr:'')+'\n');
+    }else{
+      var ack0=_waitSerialLine('A:'+id+':0',4000);
+      await _serialWrite('@@BEGIN '+id+' '+method+' '+url+'\n');
+      await ack0;
+      var seq=0, off=0;
+      while(off<bodyStr.length){
+        var sl=bodyStr.slice(off,off+96);
+        var line='@@CHUNK '+id+' '+seq+' '+sl+'\n';
+        var expect=String(seq+1);
+        var ok=false, lastErr=null;
+        for(var att=0;att<2&&!ok;att++){
+          var ackN=_waitSerialLine('A:'+id+':'+expect,4000);
+          await _serialWrite(line);
+          try{await ackN;ok=true;}catch(e){lastErr=e;}
+        }
+        if(!ok)throw (lastErr||new Error(tr('reqTimeout')));
+        off+=96;seq++;
+      }
+      await _serialWrite('@@END '+id+'\n');
+    }
+    var r=await resP;
+    var data=null;
+    try{data=JSON.parse(r.text);}catch(e){data={error:r.text};}
+    if(r.status<200||r.status>=300){
+      throw new Error((data&&data.error)||('HTTP '+r.status));
+    }
+    return data;
+  }catch(err){
+    var rw=serialWaiters['R:'+id];
+    if(rw){delete serialWaiters['R:'+id];clearTimeout(rw.t);}
+    Object.keys(serialWaiters).forEach(function(k){
+      if(k.indexOf('A:'+id+':')===0){var aw=serialWaiters[k];delete serialWaiters[k];clearTimeout(aw.t);}
+    });
+    resP.catch(function(){});
+    throw err;
+  }
+}
+function serialFetch(url,opts,timeoutOverride){
+  serialBusyCount++;
+  var run=serialQueue.then(function(){return _serialExec(url,opts,timeoutOverride);});
+  serialQueue=run.then(function(){serialBusyCount--;},function(){serialBusyCount--;});
+  return run;
+}
+async function _serialReadLoop(port){
+  serialDecoder=new TextDecoder();
+  serialRxBuf='';
+  try{
+    while(port.readable&&serialConnected){
+      serialReader=port.readable.getReader();
+      try{
+        while(true){
+          var out=await serialReader.read();
+          if(out.done)break;
+          if(out.value){
+            serialRxBuf+=serialDecoder.decode(out.value,{stream:true});
+            var idx;
+            while((idx=serialRxBuf.indexOf('\n'))>=0){
+              var ln=serialRxBuf.slice(0,idx);
+              serialRxBuf=serialRxBuf.slice(idx+1);
+              _handleSerialLine(ln);
+            }
+            if(serialRxBuf.length>16384)serialRxBuf='';
+          }
+        }
+      }finally{
+        try{serialReader.releaseLock();}catch(e){}
+        serialReader=null;
+      }
+    }
+  }catch(e){}
+}
+async function _waitForSerialPing(maxMs){
+  var deadline=Date.now()+maxMs;
+  while(Date.now()<deadline&&serialConnected){
+    try{
+      var d=await serialFetch('/api/ping',{},1200);
+      if(d&&d.status==='ok'){
+        liveMode=!!d.live_mode;
+        bleConnected=(typeof d.ble_connected==='boolean')?d.ble_connected:null;
+        return d;
+      }
+    }catch(e){}
+    await new Promise(function(r){setTimeout(r,350);});
+  }
+  return null;
+}
+function _startSerialStatusTimer(){
+  if(serialStatusTimer)clearInterval(serialStatusTimer);
+  serialStatusTimer=setInterval(function(){
+    if(!serialConnected||serialBusyCount>0||pinTestTimer||serialRebooting)return;
+    serialFetch('/api/ping',{},2500).then(function(d){
+      if(d&&typeof d.ble_connected==='boolean'){
+        bleConnected=d.ble_connected;
+        updateStatusPill();
+      }
+    }).catch(function(){});
+  },4000);
+}
+function _stopSerialStatusTimer(){
+  if(serialStatusTimer){clearInterval(serialStatusTimer);serialStatusTimer=null;}
+}
+function toggleSerial(){
+  if(serialConnected)disconnectSerial();
+  else connectSerial();
+}
+async function connectSerial(){
+  if(serialConnecting)return;
+  if(!window.isSecureContext||!hasSerialApi){
+    toast(tr(isFileProto||!window.isSecureContext?'serialFileHint':'serialUnsupported'),'err');
+    return;
+  }
+  serialConnecting=true;
+  syncSerialUi();
+  try{
+    var port=await navigator.serial.requestPort();
+    await port.open({baudRate:115200});
+    serialPort=port;
+    serialWriter=port.writable.getWriter();
+    serialConnected=true;
+    transportMode='serial';
+    serialReadDone=_serialReadLoop(port);
+    toast(tr('serialBootWait'),'');
+    var pong=await _waitForSerialPing(4500);
+    if(!pong){
+      await disconnectSerial(true);
+      toast(tr('serialTimeout'),'err');
+      return;
+    }
+    serialConnecting=false;
+    applyLang();
+    _startSerialStatusTimer();
+    toast(tr('serialConnOk'),'ok');
+    loadAll(false);
+  }catch(e){
+    serialConnecting=false;
+    if(serialConnected)await disconnectSerial(true);
+    else syncSerialUi();
+    if(e&&e.name!=='NotFoundError')toast(tr('serialConnFail',e.message||e),'err');
+  }
+}
+async function disconnectSerial(silent){
+  _stopSerialStatusTimer();
+  if(pinTestTimer)stopPinTest(true);
+  closeEditorModal(false);
+  serialConnected=false;
+  serialConnecting=false;
+  liveMode=false;
+  bleConnected=null;
+  _failAllSerialWaiters(tr('serialDisconnected'));
+  if(serialReader){try{await serialReader.cancel();}catch(e){}}
+  if(serialReadDone){try{await serialReadDone;}catch(e){} serialReadDone=null;}
+  if(serialWriter){try{serialWriter.releaseLock();}catch(e){} serialWriter=null;}
+  if(serialPort){try{await serialPort.close();}catch(e){} serialPort=null;}
+  applyLang();
+  if(!silent)toast(tr('serialDisconnected'),'warn');
+}
+if(hasSerialApi&&navigator.serial.addEventListener){
+  navigator.serial.addEventListener('disconnect',function(ev){
+    if(serialPort&&ev.target===serialPort)disconnectSerial(false);
+  });
 }
 function apiFetch(url,opts,noJson){
+  if(transportMode==='serial'){
+    return serialFetch(url,opts);
+  }
   opts=opts||{};
   return new Promise(function(res,rej){
     var t=setTimeout(function(){rej(new Error(tr('reqTimeout')));},9000);
@@ -657,8 +1015,8 @@ function modeLabel(p){
   if(p.jitter_ms>0)s+=' · ±'+p.jitter_ms+'ms';
   return s;
 }
-function loadAll(keepProfile){
-  apiFetch('/api/settings').then(function(d){
+function loadAll(keepProfile,isBoot){
+  return apiFetch('/api/settings').then(function(d){
     M=d.macros||[];
     CM=d.custom_macros||[];
     PROFILES=d.profiles||['Default'];
@@ -667,6 +1025,8 @@ function loadAll(keepProfile){
     TRIG=(S.trigger_pins||[]).slice();
     PSWITCH=(S.profile_switch_pins||[]).slice();
     lastNet={ip:d.ip||'--',mode:d.wifi_mode||''};
+    liveMode=!!d.live_mode;
+    if(typeof d.ble_connected==='boolean')bleConnected=d.ble_connected;
     applyLang();
     if(!keepProfile||PROFILES.indexOf(curProfile)<0)curProfile=activeProfile;
     renderProfileBar();
@@ -678,7 +1038,14 @@ function loadAll(keepProfile){
   }).then(function(d){
     PRESETS=(d&&d.presets)||[];
     renderPresets();
-  }).catch(function(e){toast(tr('loadFailed',e.message),'err');});
+  }).catch(function(e){
+    if(isBoot&&transportMode==='http'&&hasSerialApi&&window.isSecureContext){
+      transportMode='serial';
+      syncSerialUi();
+      return;
+    }
+    toast(tr('loadFailed',e.message),'err');
+  });
 }
 function renderProfileBar(){
   var sel=document.getElementById('prof-sel'), h='';
@@ -730,7 +1097,7 @@ function setActiveProfileUI(){
     if(!d||d.status!=='ok')throw new Error('fail');
     activeProfile=curProfile;
     renderProfileBar();
-    toast(tr('profSetOk',curProfile),'ok');
+    toast(tr(liveMode?'profSwitchedLive':'profSetOk',curProfile),'ok');
   }).catch(function(e){toast(tr('profSetFail',e.message),'err');});
 }
 function deleteProfileUI(){
@@ -746,11 +1113,15 @@ function deleteProfileUI(){
 }
 function togglePinTest(){pinTestTimer?stopPinTest():startPinTest();}
 function startPinTest(){
+  if(transportMode==='serial'&&!serialConnected){toast(tr('serialNotConn'),'warn');return;}
   var btn=document.getElementById('pin-test-btn');
   btn.textContent=tr('pinTesting');btn.classList.add('btn-ok-on');
-  toast(tr('pinTestHint'),'ok');
+  toast(tr(liveMode?'pinTestLiveHint':'pinTestHint'),'ok');
+  var pollUrl=liveMode?'/api/pins?mute=1':'/api/pins';
   var poll=function(){
-    apiFetch('/api/pins').then(function(d){
+    if(transportMode==='serial'&&serialBusyCount>0)return;
+    apiFetch(pollUrl).then(function(d){
+      if(d&&typeof d.ble_connected==='boolean'){bleConnected=d.ble_connected;updateStatusPill();}
       var arr=(d&&d.pressed)||[];
       for(var i=0;i<curBtnConfigs.length;i++){
         var row=document.getElementById('brow'+i);
@@ -759,13 +1130,16 @@ function startPinTest(){
     }).catch(function(){});
   };
   poll();
-  pinTestTimer=setInterval(poll,220);
+  pinTestTimer=setInterval(poll,liveMode?280:220);
 }
-function stopPinTest(){
+function stopPinTest(skipUnmute){
   if(pinTestTimer){clearInterval(pinTestTimer);pinTestTimer=null;}
   var btn=document.getElementById('pin-test-btn');
   if(btn){btn.textContent=tr('pinTest');btn.classList.remove('btn-ok-on');}
   document.querySelectorAll('.brow.is-pressed').forEach(function(r){r.classList.remove('is-pressed');});
+  if(liveMode&&!skipUnmute&&(transportMode!=='serial'||serialConnected)){
+    apiFetch('/api/test_mute',{method:'POST',body:JSON.stringify({ms:0})}).catch(function(){});
+  }
 }
 function buildMacroOptions(cur,forHold){
   var builtins=M.filter(function(n){return n!=='DISABLED'&&n!=='CUSTOM';});
@@ -893,7 +1267,7 @@ function clearBleBond(){
   if(!confirm(tr('bleClearConfirm')))return;
   apiFetch('/api/ble/clear_bond',{method:'POST'}).then(function(d){
     if(!d||d.status!=='ok')throw new Error('fail');
-    toast(tr(d.cleared?'bleCleared':'bleNone'),'ok');
+    toast(tr(d.cleared?(liveMode?'bleClearedLive':'bleCleared'):'bleNone'),'ok');
   }).catch(function(e){toast(tr('bleClearFail',e.message),'err');});
 }
 function renderTriggerChips(){
@@ -1057,8 +1431,39 @@ function getCfg(){
     ap_password:document.getElementById('appw').value
   };
 }
+function openEditorModal(q){
+  if(transportMode==='serial'&&!serialConnected){toast(tr('serialNotConn'),'warn');return;}
+  if(pinTestTimer)stopPinTest();
+  var modal=document.getElementById('editor-modal');
+  var frame=document.getElementById('editor-frame');
+  if(!modal||!frame)return;
+  frame.src='macro_editor.html?embed=1&'+q;
+  modal.classList.add('show');
+}
+function closeEditorModal(changed){
+  var modal=document.getElementById('editor-modal');
+  var frame=document.getElementById('editor-frame');
+  if(modal)modal.classList.remove('show');
+  if(frame)frame.src='about:blank';
+  if(changed&&(transportMode!=='serial'||serialConnected))loadAll(true);
+}
+window.addEventListener('message',function(ev){
+  var frame=document.getElementById('editor-frame');
+  if(!frame||ev.source!==frame.contentWindow||!ev.data)return;
+  var msg=ev.data;
+  if(msg.type==='blekey_editor_close'){
+    closeEditorModal(!!msg.changed);
+  }else if(msg.type==='blekey_api'){
+    apiFetch(msg.url,msg.opts||{}).then(function(data){
+      if(frame.contentWindow)frame.contentWindow.postMessage({type:'blekey_api_res',reqId:msg.reqId,ok:true,data:data},'*');
+    }).catch(function(err){
+      if(frame.contentWindow)frame.contentWindow.postMessage({type:'blekey_api_res',reqId:msg.reqId,ok:false,error:(err&&err.message)||String(err)},'*');
+    });
+  }
+});
 function gotoEditor(i){
   if(dirty&&!confirm(tr('leaveConfirm')))return;
+  if(transportMode==='serial'){openEditorModal('index='+i+'&profile='+encodeURIComponent(curProfile));return;}
   location.href='/editor?index='+i+'&profile='+encodeURIComponent(curProfile);
 }
 function exportBackup(){
@@ -1110,7 +1515,7 @@ function importBackup(inp){
     p.then(function(){
       return apiFetch('/api/settings',{method:'POST',body:JSON.stringify(bk.settings)});
     }).then(function(){
-      toast(tr('imported'),'ok');
+      toast(tr(liveMode?'importedLive':'imported'),'ok');
       setDirty(false);loadAll(false);
     }).catch(function(e){toast(tr('importFail',e.message),'err');})
     .then(function(){setBusy(false);});
@@ -1119,10 +1524,12 @@ function importBackup(inp){
 }
 function newPreset(){
   if(dirty&&!confirm(tr('leaveConfirm')))return;
+  if(transportMode==='serial'){openEditorModal('preset=__new__');return;}
   location.href='/editor?preset=__new__';
 }
 function editPreset(name){
   if(dirty&&!confirm(tr('leaveConfirm')))return;
+  if(transportMode==='serial'){openEditorModal('preset='+encodeURIComponent(name));return;}
   location.href='/editor?preset='+encodeURIComponent(name);
 }
 function delPreset(name){
@@ -1163,32 +1570,59 @@ function saveAllData(){
   });
 }
 function save(){
+  if(!S||(transportMode==='serial'&&!serialConnected)){toast(tr('serialNotConn'),'warn');return;}
   if(!validate())return;
   setBusy(true);
   saveAllData().then(function(d){
     if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
-    toast(tr('savedOk'),'ok');
+    toast(tr(d.need_reconnect?'savedNeedReconnect':(liveMode?'savedLiveOk':'savedOk')),'ok');
     setDirty(false);
     loadAll(true);
   }).catch(function(e){toast(tr('saveFail',e.message),'err');})
   .then(function(){setBusy(false);});
 }
 function reboot(){
+  if(!S||(transportMode==='serial'&&!serialConnected)){toast(tr('serialNotConn'),'warn');return;}
+  if(liveMode&&!dirty){
+    if(!confirm(tr('rebootConfirm')))return;
+    setBusy(true);
+    toast(tr('rebooting'),'ok');
+    if(transportMode==='serial')serialRebooting=true;
+    apiFetch('/api/reboot',{method:'POST'},true).catch(function(){}).then(function(){pollDevice();});
+    return;
+  }
   if(!validate())return;
   setBusy(true);
   saveAllData().then(function(d){
     if(!d||d.status!=='ok')throw new Error('save');
     setDirty(false);
     toast(tr('rebooting'),'ok');
+    if(transportMode==='serial')serialRebooting=true;
     return apiFetch('/api/reboot',{method:'POST'},true).catch(function(){});
   }).then(function(){pollDevice();})
   .catch(function(e){
+    serialRebooting=false;
     if(e&&e.message==='save')toast(tr('saveCancelReboot'),'err');
     else toast(tr('errPrefix',e&&e.message),'err');
     setBusy(false);
   });
 }
 function pollDevice(){
+  if(transportMode==='serial'){
+    setTimeout(function(){
+      _waitForSerialPing(15000).then(function(pong){
+        serialRebooting=false;
+        setBusy(false);
+        if(pong){
+          toast(tr('backOnline'),'ok');
+          loadAll(true);
+        }else{
+          toast(tr('serialTimeout'),'warn');
+        }
+      });
+    },900);
+    return;
+  }
   var start=Date.now();
   var iv=setInterval(function(){
     apiFetch('/api/settings',{},true).then(function(){
@@ -1200,7 +1634,15 @@ function pollDevice(){
   },2000);
 }
 window.onbeforeunload=function(){if(dirty)return tr('unloadWarn');};
-loadAll();
+(function(){
+  var qm=new URLSearchParams(location.search).get('mode');
+  if(isFileProto||isHttpsProto||qm==='serial'){
+    transportMode='serial';
+    syncSerialUi();
+  }else{
+    loadAll(false,true);
+  }
+})();
 </script>
 </body>
 </html>

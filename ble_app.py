@@ -75,7 +75,7 @@ def _resolve_macro(macro_name, custom_data, user_cache):
     return macro
 
 
-def _load_profile_macros(profile_name):
+def _load_profile_macros(profile_name, pins=None):
     configs = load_profile(profile_name)
     if not configs:
         configs = SETTINGS.get("button_configs", [])
@@ -88,16 +88,30 @@ def _load_profile_macros(profile_name):
         hm = _resolve_macro(hm_name, None, user_cache) if hm_name and hm_name != "CUSTOM" else None
         macros.append(m)
         hold_macros.append(hm)
+    if pins is not None:
+        for i in range(len(pins)):
+            if pins[i] is None:
+                if i < len(macros):
+                    macros[i] = None
+                if i < len(hold_macros):
+                    hold_macros[i] = None
     del user_cache
     gc.collect()
     return macros, hold_macros
 
 
+_active_gnd_pins = []
+_active_btn_pins = []
+
+
 def _build_config():
+    global _active_gnd_pins, _active_btn_pins
     configs = SETTINGS.get("button_configs", [])
     pins = []
+    btn_pin_nums = []
     for i, cfg in enumerate(configs):
         p = cfg.get("pin", 5)
+        btn_pin_nums.append(p)
         if not is_valid_gpio(p):
             print("button %d pin %s forbidden/invalid, disabled" % (i, p))
             pins.append(None)
@@ -107,22 +121,29 @@ def _build_config():
         except Exception as e:
             print("button %d pin %s unusable (%s), disabled" % (i, p, e))
             pins.append(None)
-    macros, hold_macros = _load_profile_macros(ACTIVE_PROFILE)
-    # 若某个引脚不可用，对应宏也置 None
-    for i in range(len(pins)):
-        if pins[i] is None:
-            if i < len(macros):
-                macros[i] = None
-            if i < len(hold_macros):
-                hold_macros[i] = None
-    for g in SETTINGS.get("gnd_pins", [19, 21, 25]):
-        if not is_valid_gpio(g):
+    macros, hold_macros = _load_profile_macros(ACTIVE_PROFILE, pins)
+    raw_gnds = SETTINGS.get("gnd_pins", [19, 21, 25])
+    new_gnd_valid = []
+    for g in raw_gnds:
+        if is_valid_gpio(g):
+            new_gnd_valid.append(g)
+        else:
             print("gnd pin %s forbidden/invalid, skipped" % g)
-            continue
+    for old_g in _active_gnd_pins:
+        if old_g not in new_gnd_valid and is_valid_gpio(old_g):
+            try:
+                Pin(old_g, Pin.IN)
+            except Exception:
+                pass
+    active_gnds = []
+    for g in new_gnd_valid:
         try:
             Pin(g, Pin.OUT, 0)
+            active_gnds.append(g)
         except Exception as e:
             print("gnd pin %s unusable (%s), skipped" % (g, e))
+    _active_gnd_pins = active_gnds
+    _active_btn_pins = btn_pin_nums
     return pins, macros, hold_macros
 
 
@@ -144,12 +165,27 @@ def _valid_indices(raw):
     return [i for i in raw if isinstance(i, int) and 0 <= i < len(button_pins) and button_pins[i] is not None]
 
 
-trigger_indices = _valid_indices(SETTINGS.get("trigger_pins", [0, 1]))
-profile_switch_indices = _valid_indices(SETTINGS.get("profile_switch_pins", []))
-long_press_ms = max(300, min(30000, int(SETTINGS.get("long_press_ms", 3000) or 3000)))
-debounce_ms = max(5, min(50, int(SETTINGS.get("debounce_ms", 15) or 15)))
-tap_hold_ms = max(150, min(3000, int(SETTINGS.get("tap_hold_ms", 400) or 400)))
-idle_sleep_min = max(0, min(1440, int(SETTINGS.get("idle_sleep_min", 0) or 0)))
+def _combo_held(indices):
+    return bool(indices) and all(
+        0 <= idx < len(button_pins) and button_pins[idx] is not None and prev_state[idx] == 0
+        for idx in indices
+    )
+
+
+def _sync_runtime_params():
+    global trigger_indices, profile_switch_indices, long_press_ms, debounce_ms
+    global tap_hold_ms, idle_sleep_min, trigger_press_start, profile_combo_latched
+    trigger_indices = _valid_indices(SETTINGS.get("trigger_pins", [0, 1]))
+    profile_switch_indices = _valid_indices(SETTINGS.get("profile_switch_pins", []))
+    long_press_ms = max(300, min(30000, int(SETTINGS.get("long_press_ms", 3000) or 3000)))
+    debounce_ms = max(5, min(50, int(SETTINGS.get("debounce_ms", 15) or 15)))
+    tap_hold_ms = max(150, min(3000, int(SETTINGS.get("tap_hold_ms", 400) or 400)))
+    idle_sleep_min = max(0, min(1440, int(SETTINGS.get("idle_sleep_min", 0) or 0)))
+    trigger_press_start = [0] * max(len(trigger_indices), 1)
+    profile_combo_latched = False
+
+
+_sync_runtime_params()
 
 
 def _jittered(ms, jitter):
@@ -169,16 +205,152 @@ last_change_ms = [0] * len(button_pins)
 tap_hold_tasks = [None] * len(button_pins)
 tap_hold_tokens = [0] * len(button_pins)
 hold_fired = [False] * len(button_pins)
+suppress_release = [False] * len(button_pins)
 button_held_key = [None] * len(button_pins)
 button_held_mouse = [0] * len(button_pins)
 transient_tasks = []
 
 config_mode_trigger = False
-trigger_press_start = [0] * max(len(trigger_indices), 1)
-profile_combo_latched = False
+_live_reboot_pending = False
+test_mute_until_ms = 0
 last_activity_ms = time.ticks_ms()
 power_saving = False
 led_busy = False
+
+
+def _resize_button_state(n):
+    auto_enabled[:] = [False] * n
+    active_tasks[:] = [None] * n
+    active_task_tokens[:] = [0] * n
+    prev_state[:] = [1] * n
+    raw_state[:] = [1] * n
+    last_change_ms[:] = [0] * n
+    tap_hold_tasks[:] = [None] * n
+    tap_hold_tokens[:] = [0] * n
+    hold_fired[:] = [False] * n
+    suppress_release[:] = [False] * n
+    button_held_key[:] = [None] * n
+    button_held_mouse[:] = [0] * n
+
+
+def _is_test_muted(now):
+    global test_mute_until_ms
+    if test_mute_until_ms == 0:
+        return False
+    if time.ticks_diff(test_mute_until_ms, now) > 0:
+        return True
+    test_mute_until_ms = 0
+    return False
+
+
+def set_test_mute(ms):
+    global test_mute_until_ms
+    _mark_activity()
+    try:
+        ms = int(ms or 0)
+    except (ValueError, TypeError):
+        ms = 0
+    if ms < 0:
+        ms = 0
+    elif ms > 5000:
+        ms = 5000
+    if ms == 0:
+        test_mute_until_ms = 0
+    else:
+        now = time.ticks_ms()
+        if not _is_test_muted(now):
+            _stop_all_macros()
+        target = time.ticks_add(now, ms)
+        test_mute_until_ms = target if target != 0 else 1
+
+
+def reload_config(scope="all", detail=None):
+    global SETTINGS, PROFILES, ACTIVE_PROFILE, MY_HID_NAME, profile_combo_latched
+    _mark_activity()
+    _stop_all_macros()
+    SETTINGS = load_settings()
+    PROFILES = list_profiles()
+    ACTIVE_PROFILE = SETTINGS.get("active_profile", DEFAULT_PROFILE)
+    if ACTIVE_PROFILE not in PROFILES:
+        ACTIVE_PROFILE = DEFAULT_PROFILE
+    new_configs = SETTINGS.get("button_configs", [])
+    new_btn_pins = [cfg.get("pin", 5) for cfg in new_configs]
+    new_gnd_pins = [g for g in SETTINGS.get("gnd_pins", [19, 21, 25]) if is_valid_gpio(g)]
+    pins_changed = (
+        len(new_configs) != len(button_pins)
+        or new_btn_pins != _active_btn_pins
+        or set(new_gnd_pins) != set(_active_gnd_pins)
+    )
+    if scope in ("all", "settings") and pins_changed:
+        new_pins, new_macros, new_hold = _build_config()
+        button_pins[:] = new_pins
+        button_macros[:] = new_macros
+        button_hold_macros[:] = new_hold
+        _resize_button_state(len(button_pins))
+    else:
+        new_macros, new_hold = _load_profile_macros(ACTIVE_PROFILE, button_pins)
+        button_macros[:] = new_macros
+        button_hold_macros[:] = new_hold
+    _sync_runtime_params()
+    profile_combo_latched = _combo_held(profile_switch_indices)
+    if scope == "profile_active":
+        try:
+            idx = PROFILES.index(ACTIVE_PROFILE)
+        except ValueError:
+            idx = 0
+        _spawn_transient(_flash_led(idx + 1))
+    raw_name = str(SETTINGS.get("ble_name") or "ble_keyboard_mouse").strip()
+    new_name = truncate_utf8(raw_name, MAX_BLE_NAME_BYTES) or "ble_keyboard_mouse"
+    need_reconnect = False
+    if new_name != MY_HID_NAME:
+        MY_HID_NAME = new_name
+        ble_hid._adv_name = new_name
+        if ble_hid.is_connected():
+            need_reconnect = True
+        else:
+            ble_hid.start_advertising(MY_HID_NAME)
+    gc.collect()
+    return {"applied": True, "need_reconnect": need_reconnect, "need_reboot": False}
+
+
+def clear_ble_bonding_runtime():
+    ble_hid.secrets.clear()
+    ble_hid._secrets_dirty = False
+    return {"need_reboot": True}
+
+
+async def _delayed_live_reboot():
+    global _live_reboot_pending
+    await asyncio.sleep_ms(200)
+    _stop_all_macros()
+    ble_hid.flush_secrets()
+    try:
+        os.sync()
+    except Exception:
+        pass
+    _live_reboot_pending = False
+    machine.reset()
+
+
+def schedule_live_reboot():
+    global _live_reboot_pending
+    if _live_reboot_pending:
+        return
+    _live_reboot_pending = True
+    _spawn_transient(_delayed_live_reboot())
+
+
+def _build_serial_ctx():
+    return {
+        "get_button_pins": lambda: button_pins,
+        "get_net_info": lambda: ("USB-Serial", "SERIAL"),
+        "get_ble_connected": lambda: ble_hid.is_connected(),
+        "is_live_mode": lambda: True,
+        "on_config_changed": reload_config,
+        "on_clear_bond": clear_ble_bonding_runtime,
+        "on_pin_test_mute": set_test_mute,
+        "on_reboot": schedule_live_reboot,
+    }
 
 
 def _mark_activity():
@@ -209,8 +381,20 @@ async def _transient_runner(coro, box):
 
 def _spawn_transient(coro):
     box = [None]
+    runner = _transient_runner(coro, box)
+    try:
+        box[0] = asyncio.create_task(runner)
+    except RuntimeError:
+        try:
+            runner.close()
+        except Exception:
+            pass
+        try:
+            coro.close()
+        except Exception:
+            pass
+        return
     transient_tasks.append(box)
-    box[0] = asyncio.create_task(_transient_runner(coro, box))
 
 
 def _cancel_transient():
@@ -243,6 +427,8 @@ def _stop_all_macros():
             except:
                 pass
             tap_hold_tasks[i] = None
+        if i < len(prev_state) and prev_state[i] == 0:
+            suppress_release[i] = True
     _cancel_transient()
     ble_hid.release_all()
 
@@ -266,7 +452,7 @@ def _switch_next_profile():
     global ACTIVE_PROFILE, button_macros, button_hold_macros, PROFILES
     PROFILES = list_profiles()
     if len(PROFILES) <= 1:
-        return
+        return False
     _stop_all_macros()
     try:
         cur_idx = PROFILES.index(ACTIVE_PROFILE)
@@ -274,19 +460,14 @@ def _switch_next_profile():
         cur_idx = 0
     nxt_idx = (cur_idx + 1) % len(PROFILES)
     ACTIVE_PROFILE = PROFILES[nxt_idx]
-    button_macros, button_hold_macros = _load_profile_macros(ACTIVE_PROFILE)
-    for i in range(len(button_pins)):
-        if button_pins[i] is None:
-            if i < len(button_macros):
-                button_macros[i] = None
-            if i < len(button_hold_macros):
-                button_hold_macros[i] = None
+    button_macros, button_hold_macros = _load_profile_macros(ACTIVE_PROFILE, button_pins)
     try:
         set_active_profile(ACTIVE_PROFILE)
     except Exception as e:
         print("save active profile:", e)
     print("Switched to profile [%d/%d]: %s" % (nxt_idx + 1, len(PROFILES), ACTIVE_PROFILE))
     _spawn_transient(_flash_led(nxt_idx + 1))
+    return True
 
 
 def _release_held(held):
@@ -530,58 +711,24 @@ async def _scan_once():
     if config_mode_trigger:
         return
 
-    # 1. 检测配置模式长按触发组合键
-    trigger_held = bool(trigger_indices)
-    for idx in trigger_indices:
-        if 0 <= idx < len(button_pins) and button_pins[idx] is not None:
-            if button_pins[idx].value() != 0:
-                trigger_held = False
-                break
-        else:
-            trigger_held = False
-            break
-
-    if trigger_held:
-        _mark_activity()
-        if trigger_press_start[0] == 0:
-            now = time.ticks_ms()
-            trigger_press_start = [now] * max(len(trigger_indices), 1)
-        elapsed = time.ticks_diff(time.ticks_ms(), trigger_press_start[0])
-        if elapsed >= long_press_ms:
-            _stop_all_macros()
-            trigger_press_start = [0] * max(len(trigger_indices), 1)
-            await config_mode()
-            return
-    else:
-        trigger_press_start = [0] * max(len(trigger_indices), 1)
-
     now = time.ticks_ms()
-
-    # 2. 检测图层切换组合键
-    if profile_switch_indices:
-        prof_held = all(button_pins[idx].value() == 0 for idx in profile_switch_indices)
-        if prof_held:
-            _mark_activity()
-            if not profile_combo_latched:
-                profile_combo_latched = True
-                _switch_next_profile()
-            for idx in profile_switch_indices:
-                prev_state[idx] = 0
-                raw_state[idx] = 0
-                last_change_ms[idx] = now
-            return
-        elif profile_combo_latched:
-            profile_combo_latched = False
-
-    # 3. 逐键非阻塞去抖扫描与短/长按双功能处理
-    for i, pin in enumerate(button_pins):
-        if pin is None:
-            continue
-        if trigger_held and i in trigger_indices:
+    if _is_test_muted(now):
+        trigger_press_start = [0] * max(len(trigger_indices), 1)
+        profile_combo_latched = False
+        for i, pin in enumerate(button_pins):
+            if pin is None:
+                continue
             v = pin.value()
             prev_state[i] = v
             raw_state[i] = v
             last_change_ms[i] = now
+            suppress_release[i] = (v == 0)
+        return
+
+    # 1. 逐键非阻塞去抖采样，收集本轮稳定边沿
+    edges = []
+    for i, pin in enumerate(button_pins):
+        if pin is None:
             continue
         val = pin.value()
         if val != raw_state[i]:
@@ -595,39 +742,89 @@ async def _scan_once():
                 continue
             prev_state[i] = val
             _mark_activity()
-            macro = button_macros[i] if i < len(button_macros) else None
-            hold_macro = button_hold_macros[i] if i < len(button_hold_macros) else None
-            if val == 0:
-                if hold_macro is not None:
-                    hold_fired[i] = False
-                    tap_hold_tokens[i] += 1
-                    token = tap_hold_tokens[i]
-                    if tap_hold_tasks[i]:
-                        tap_hold_tasks[i].cancel()
-                    tap_hold_tasks[i] = asyncio.create_task(_tap_hold_timer(i, hold_macro, token))
-                else:
-                    _trigger_macro_press(i, macro, is_tap=False)
+            edges.append((i, val))
+
+    # 2. 检测配置模式长按触发组合键（基于去抖后的稳定状态）
+    trigger_held = _combo_held(trigger_indices)
+
+    if trigger_held:
+        _mark_activity()
+        if trigger_press_start[0] == 0:
+            trigger_press_start = [now] * max(len(trigger_indices), 1)
+        elapsed = time.ticks_diff(now, trigger_press_start[0])
+        if elapsed >= long_press_ms:
+            _stop_all_macros()
+            trigger_press_start = [0] * max(len(trigger_indices), 1)
+            await config_mode()
+            return
+    else:
+        trigger_press_start = [0] * max(len(trigger_indices), 1)
+
+    # 3. 检测图层切换组合键（基于去抖后的稳定状态）
+    if profile_switch_indices:
+        if _combo_held(profile_switch_indices):
+            if trigger_held:
+                profile_combo_latched = True
             else:
-                if hold_macro is not None:
-                    tap_hold_tokens[i] += 1
-                    if tap_hold_tasks[i]:
-                        tap_hold_tasks[i].cancel()
-                        tap_hold_tasks[i] = None
-                    if hold_fired[i]:
-                        hold_fired[i] = False
-                        _trigger_macro_release(i, hold_macro)
-                    else:
-                        _trigger_macro_press(i, macro, is_tap=True)
+                _mark_activity()
+                if not profile_combo_latched:
+                    profile_combo_latched = True
+                    if _switch_next_profile():
+                        return
+                    for idx, val in edges:
+                        if val == 0 and idx in profile_switch_indices:
+                            suppress_release[idx] = True
+        elif profile_combo_latched:
+            profile_combo_latched = False
+
+    # 4. 分发本轮去抖边沿（跳过已标记抑制释放的按键与配置触发键）
+    for i, val in edges:
+        if suppress_release[i]:
+            if val == 1:
+                suppress_release[i] = False
+            continue
+        if trigger_held and i in trigger_indices:
+            if val == 0:
+                suppress_release[i] = True
+            continue
+        macro = button_macros[i] if i < len(button_macros) else None
+        hold_macro = button_hold_macros[i] if i < len(button_hold_macros) else None
+        if val == 0:
+            if hold_macro is not None:
+                hold_fired[i] = False
+                tap_hold_tokens[i] += 1
+                token = tap_hold_tokens[i]
+                if tap_hold_tasks[i]:
+                    tap_hold_tasks[i].cancel()
+                tap_hold_tasks[i] = asyncio.create_task(_tap_hold_timer(i, hold_macro, token))
+            else:
+                _trigger_macro_press(i, macro, is_tap=False)
+        else:
+            if hold_macro is not None:
+                tap_hold_tokens[i] += 1
+                if tap_hold_tasks[i]:
+                    tap_hold_tasks[i].cancel()
+                    tap_hold_tasks[i] = None
+                if hold_fired[i]:
+                    hold_fired[i] = False
+                    _trigger_macro_release(i, hold_macro)
                 else:
-                    _trigger_macro_release(i, macro)
+                    _trigger_macro_press(i, macro, is_tap=True)
+            else:
+                _trigger_macro_release(i, macro)
 
 
 async def main():
     global power_saving
     print("BLE System Started: %s (profile=%s)" % (MY_HID_NAME, ACTIVE_PROFILE))
     asyncio.create_task(button_scanner())
+    try:
+        import serial_config
+        serial_srv = serial_config.SerialConfigServer(_build_serial_ctx(), on_activity=_mark_activity)
+        asyncio.create_task(serial_srv.serve_forever())
+    except Exception as e:
+        print("Serial config unavailable:", e)
 
-    heartbeat_count = 0
     while True:
         if config_mode_trigger:
             await asyncio.sleep_ms(500)
@@ -649,17 +846,9 @@ async def main():
             if power_saving:
                 led_pin.value(0)
             elif ble_hid.is_connected():
-                heartbeat_count += 1
-                if heartbeat_count >= 10:
-                    led_pin.value(0)
-                    await asyncio.sleep_ms(50)
-                    led_pin.value(1)
-                    heartbeat_count = 0
-                else:
-                    led_pin.value(1)
+                led_pin.value(1)
             else:
                 led_pin.value(not led_pin.value())
-                heartbeat_count = 0
         ble_hid.flush_secrets()
         gc.collect()
         await asyncio.sleep_ms(500)

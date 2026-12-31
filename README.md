@@ -65,7 +65,7 @@ An **ESP32 + MicroPython BLE HID keyboard & mouse macro keypad** featuring brows
 
 #### 硬件与可靠性
 - **蓝牙与硬件调优**：支持自定义 BLE 广播名称（UTF-8 ≤18 字节安全截断）、Web 端一键清除配对密钥、去抖时长可调（5–50 ms）以及空闲自动降频省电（160 MHz → 80 MHz）
-- **双模式重启隔离与 Gzip 预压缩**：BLE 模式与 Web 配置模式通过 `.config_mode` 一次性标志独立重启运行，彻底规避经典款 ESP32 共享堆内存耗尽；配置模式空闲 10 分钟自动重启回 BLE；支持 `.html.gz` 预压缩，页面传输体积缩减约 70%
+- **双模式重启隔离、USB 串口实时热生效与 Gzip 预压缩**：保留 WiFi/AP 独立配置模式（`.config_mode` 一次性标志隔离双堆，空闲 10 分钟自动重启回 BLE）；同时支持 **零安装 Web Serial 实时热生效模式**——通过 USB 串口直连运行中的 BLE 固件，改键位/宏/图层即时生效、蓝牙不断连（无需后台常驻程序）；支持 `.html.gz` 预压缩，页面传输体积缩减约 70%
 - **原子配置存储**：`settings.json`、`ble_hid_key.py` 与宏文件采用临时文件写入 + 损坏备份与自动恢复机制，降低掉电损坏风险
 
 ### 硬件要求与默认引脚
@@ -122,6 +122,8 @@ mpremote connect COMx \
   fs cp hid_device.py :hid_device.py + \
   fs cp macros.py :macros.py + \
   fs cp settings.py :settings.py + \
+  fs cp api_router.py :api_router.py + \
+  fs cp serial_config.py :serial_config.py + \
   fs cp wifi_manager.py :wifi_manager.py + \
   fs cp web_config.py :web_config.py + \
   fs cp web_config.html :web_config.html + \
@@ -132,7 +134,17 @@ mpremote connect COMx \
 
 > 增量升级时**只覆盖上述代码与网页文件**，设备 Flash 中自动生成的 `settings.json`、`ble_hid_key.py`、`user_macros/` 与 `profiles/` 请保留不动（它们均已加入 `.gitignore`，不会污染代码仓库）。
 
-#### 3. 首次配网与控制台访问
+#### 3. 两种配置方式：USB 串口实时热生效（推荐） / WiFi 独立配置模式
+
+**方式 A · USB 串口实时热生效（零安装 / 蓝牙不断连 / 无需常驻程序）**
+
+1. 用桌面版 **Chrome / Edge** 打开安全上下文地址（浏览器禁止在 `file://` 下访问 Web Serial）：
+   - **在线地址**（仓库开启 GitHub Pages 后）：`https://nmb0725.github.io/blekey-8bit/web_config.html`
+   - **本地免依赖地址**：在项目目录运行 `python -m http.server 8000`，打开 `http://localhost:8000/web_config.html`
+2. 点击 **连接 USB 串口** 并选择 ESP32 串口（首次连接 CP210x 可能触发一次约 2 秒的自动复位，页面会自动等待设备就绪）
+3. 连接后即可边用蓝牙键鼠边改键位、录制宏（内嵌弹窗编辑不掉串口）、一键热切图层；点击 **保存并立即生效** 后蓝牙不断连，**按键测试** 会自动短时静音蓝牙输出，改完直接关闭标签页即可
+
+**方式 B · 无线 WiFi / AP 兜底配置模式**
 
 1. 上电后 ESP32 自动开始 BLE 广播（默认设备名 `ble_keyboard_mouse`，可在控制台修改）
 2. 同时按住 **按键 1 + 按键 2（索引 0 + 1）** 约 **3 秒**，设备会自动保存配对信息并快速重启（约 2–3 秒）进入干净堆的独立配置模式
@@ -161,7 +173,7 @@ mpremote connect COMx \
 
 | LED 状态 | 含义说明 |
 |----------|----------|
-| 常亮，每 5 秒短闪一次 | BLE 已连接，工作正常 |
+| 常亮 | BLE 已连接，工作正常 |
 | 500 ms 交替闪烁 | BLE 广播中，等待主机配对/回连 |
 | 熄灭（工作模式） | 已进入空闲降频省电（80 MHz），按任意物理键瞬间唤醒 |
 | 连续快闪 N 次 | 物理热切换至第 N 个图层 (Profile) |
@@ -207,11 +219,13 @@ blekey-8bit/
 │   └── build_gz.py                    # 确定性 HTML Gzip 预压缩脚本
 ├── boot.py                            # MicroPython 启动引导脚本
 ├── main.py                            # 极简启动分发器（消费 .config_mode 隔离双模式）
-├── ble_app.py                         # BLE 正常模式：扫描、多图层、Tap/Hold、Jitter、省电降频
+├── ble_app.py                         # BLE 正常模式：扫描、多图层、Tap/Hold、Jitter、省电降频、串口热重载
 ├── config_app.py                      # 独立配置模式：WiFi/AP 连接与 Web 服务（不加载 BLE）
 ├── hid_device.py                      # 引用计数 6KRO BLE HID 封装与延迟原子配对存储
 ├── macros.py                          # HID 事件模型、内置预设宏、自定义宏校验与转换
 ├── settings.py                        # 配置校验、原子 JSON 存储、预设库与图层 CRUD
+├── api_router.py                      # 协议无关共享 REST API 路由（供 HTTP 与 Web Serial 共用）
+├── serial_config.py                   # 非阻塞 USB 串口实时配置服务（ASCII 分片 ACK 协议）
 ├── wifi_manager.py                    # 异步 WiFi STA 连接与 AP 热点自动兜底
 ├── web_config.py                      # 非阻塞 asyncio Web 服务器、Gzip 下发与 REST API
 ├── web_config.html                    # Web 配置控制台（v3.0，离线零依赖，双语双色）
@@ -315,6 +329,8 @@ mpremote connect COMx \
   fs cp hid_device.py :hid_device.py + \
   fs cp macros.py :macros.py + \
   fs cp settings.py :settings.py + \
+  fs cp api_router.py :api_router.py + \
+  fs cp serial_config.py :serial_config.py + \
   fs cp wifi_manager.py :wifi_manager.py + \
   fs cp web_config.py :web_config.py + \
   fs cp web_config.html :web_config.html + \
@@ -325,7 +341,17 @@ mpremote connect COMx \
 
 > When upgrading, **overwrite only the runtime code and HTML files above**. User files on flash (`settings.json`, `ble_hid_key.py`, `user_macros/`, and `profiles/`) should be kept intact (and are ignored by Git).
 
-#### 3. Configure WiFi (or Use Fallback AP)
+#### 3. Configure Live via USB Serial (Recommended) or WiFi/AP
+
+**Option A · Zero-Install Web Serial Live Mode (No WiFi / No Daemon)**
+
+1. Open the console in desktop **Chrome / Edge** over a Secure Context (`file://` is blocked by browsers for Web Serial):
+   - **Hosted** (with GitHub Pages enabled): `https://nmb0725.github.io/blekey-8bit/web_config.html`
+   - **Local zero-dependency server**: run `python -m http.server 8000` and visit `http://localhost:8000/web_config.html`
+2. Click **Connect USB Serial** and pick the ESP32 port (first connect may trigger a ~2 s CP210x auto-reset; the UI automatically waits until ready)
+3. Remap buttons, edit macros (via embedded modal to keep the serial handle open), and switch profiles live without dropping BLE; **Pin Test** automatically mutes HID output while active. Close the tab when done.
+
+**Option B · Wireless WiFi / AP Fallback Config Mode**
 
 1. Power on the ESP32; it starts BLE advertising as `ble_keyboard_mouse` (or your custom `ble_name`).
 2. Hold **Button 1 + Button 2 (Index 0 + 1)** for **3 s**; the board flushes pairing data and does a quick clean reboot (~2–3 s) into isolated configuration mode.
@@ -353,7 +379,7 @@ mpremote connect COMx \
 
 | LED Pattern | Meaning |
 |-------------|---------|
-| Solid, brief blink every 5 s | BLE connected and active |
+| Solid | BLE connected and active |
 | 500 ms alternating blink | BLE advertising, waiting for pairing/reconnect |
 | Off (normal mode) | Idle power-save mode (80 MHz); any key wakes instantly |
 | N rapid flashes | Switched to Profile #N |
@@ -399,11 +425,13 @@ blekey-8bit/
 │   └── build_gz.py                    # Deterministic HTML gzip pre-compression helper
 ├── boot.py                            # MicroPython boot script
 ├── main.py                            # Lightweight mode dispatcher (consumes .config_mode flag)
-├── ble_app.py                         # BLE normal mode: scan, profiles, tap/hold, jitter, power-save
+├── ble_app.py                         # BLE normal mode: scan, profiles, tap/hold, jitter, power-save, live reload
 ├── config_app.py                      # Isolated config mode: WiFi/AP + Web server (no BLE imports)
 ├── hid_device.py                      # Ref-counted 6KRO BLE HID + deferred atomic bonding storage
 ├── macros.py                          # HID event model, built-in macros, custom macro validation
 ├── settings.py                        # Config validation, atomic JSON storage, presets & profiles CRUD
+├── api_router.py                      # Protocol-agnostic shared REST router (HTTP + Web Serial)
+├── serial_config.py                   # Non-blocking USB Serial live config server (ASCII chunked ACK)
 ├── wifi_manager.py                    # Async WiFi STA connect + AP hotspot fallback
 ├── web_config.py                      # Non-blocking asyncio HTTP server, gzip serving & REST APIs
 ├── web_config.html                    # Web configuration console (v3.0, zero-CDN, bilingual dual-theme)

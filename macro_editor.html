@@ -346,9 +346,9 @@ var I18N={
     errJitter:'随机抖动需在 0–500 ms 之间',errMaxEv:'事件数量不能超过 {0} 条',
     errMaxBytes:'宏数据体积超过 {0} 字节上限，请精简事件',
     meterFmt:'{0} / {1} 条 · {2} B',
-    saveReject:'设备拒绝保存',savedBtnOk:'已保存到按键 {0}（重启生效）',saveFail:'保存失败: {0}',
+    saveReject:'设备拒绝保存',savedBtnOk:'已保存到按键 {0}（重启生效）',savedBtnLiveOk:'已保存到按键 {0} 并立即生效！',saveFail:'保存失败: {0}',
     badPresetName:'方案名需为 1–24 位字母、数字、下划线或短横线',
-    presetSaved:'共享方案「{0}」已保存',
+    presetSaved:'共享方案「{0}」已保存',presetSavedLive:'共享方案「{0}」已保存并立即生效！',
     presetBoundBanner:'已保存共享方案「{0}」并绑定到按键 {1}，其他按键也可在控制台直接选用！',
     presetBoundOk:'方案「{0}」已保存并绑定到按键 {1}',presetLibOk:'方案「{0}」已保存到方案库',
     savePresetFail:'保存方案失败: {0}',unloadWarn:'有未保存的修改'
@@ -402,9 +402,9 @@ var I18N={
     errJitter:'Jitter must be between 0 and 500 ms',errMaxEv:'Event count cannot exceed {0}',
     errMaxBytes:'Payload exceeds {0} bytes limit; reduce events',
     meterFmt:'{0} / {1} ev · {2} B',
-    saveReject:'Save rejected by device',savedBtnOk:'Saved to Button {0} (reboot to apply)',saveFail:'Save failed: {0}',
+    saveReject:'Save rejected by device',savedBtnOk:'Saved to Button {0} (reboot to apply)',savedBtnLiveOk:'Saved to Button {0} & applied live!',saveFail:'Save failed: {0}',
     badPresetName:'Preset name must be 1–24 letters, digits, _ or -',
-    presetSaved:'Shared preset "{0}" saved',
+    presetSaved:'Shared preset "{0}" saved',presetSavedLive:'Shared preset "{0}" saved & applied live!',
     presetBoundBanner:'Saved shared preset "{0}" and bound to Button {1}; other buttons can also select it in Console!',
     presetBoundOk:'Saved preset "{0}" and bound to Button {1}',presetLibOk:'Saved preset "{0}" to library',
     savePresetFail:'Save preset failed: {0}',unloadWarn:'Unsaved changes'
@@ -478,6 +478,20 @@ var profileParam=qs.get('profile')||'Default';
 var isPresetMode=(presetParam!==null);
 var btnIdx=isPresetMode?null:parseInt(idxParam,10);
 var currentPresetName=(isPresetMode&&presetParam!=='__new__')?presetParam:'';
+var isEmbedded=(qs.get('embed')==='1')&&(typeof window!=='undefined')&&!!window.parent&&window.parent!==window;
+var hasSaved=false, isLiveMode=false, _pmSeq=1, _pmWaiters={};
+if(isEmbedded){
+  window.addEventListener('message',function(ev){
+    var m=ev.data;
+    if(!m||m.type!=='blekey_api_res')return;
+    var w=_pmWaiters[m.reqId];
+    if(!w)return;
+    delete _pmWaiters[m.reqId];
+    clearTimeout(w.t);
+    if(m.ok)w.res(m.data);
+    else w.rej(new Error(m.error||'Error'));
+  });
+}
 
 var ET=0, dirty=false, saving=false, toastTimer=null;
 var MAX_EVENTS=60, MAX_JSON_BYTES=7000;
@@ -533,10 +547,21 @@ function clearDirty(){dirty=false;document.getElementById('dirty-pill').classLis
 function goBack(){
   if(recording)stopRecord();
   if(dirty&&!confirm(tr('leaveConfirm')))return;
+  if(isEmbedded){window.parent.postMessage({type:'blekey_editor_close',changed:hasSaved},'*');return;}
   location.href='/';
 }
 function apiFetch(url,opts){
   opts=opts||{};
+  if(isEmbedded){
+    return new Promise(function(res,rej){
+      var reqId=_pmSeq++;
+      var t=setTimeout(function(){
+        if(_pmWaiters[reqId]){delete _pmWaiters[reqId];rej(new Error(tr('reqTimeout')));}
+      },12000);
+      _pmWaiters[reqId]={res:res,rej:rej,t:t};
+      window.parent.postMessage({type:'blekey_api',reqId:reqId,url:url,opts:opts},'*');
+    });
+  }
   return new Promise(function(res,rej){
     var t=setTimeout(function(){rej(new Error(tr('reqTimeout')));},9000);
     fetch(url,opts).then(function(r){
@@ -581,6 +606,7 @@ function init(){
   apiFetch('/api/settings').then(function(d){
     allMacros=d.macros||[];
     allPresets=d.custom_macros||[];
+    isLiveMode=!!(d&&d.live_mode);
     populateLoadSelect();
     if(isPresetMode){
       document.getElementById('target-pill').className='pill pur';
@@ -1117,8 +1143,9 @@ function saveToButton(){
     body:JSON.stringify({macro:'CUSTOM',custom_events:res.data,profile:profileParam})
   }).then(function(d){
     if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
+    hasSaved=true;
     clearDirty();
-    toast(tr('savedBtnOk',btnIdx+1),'ok');
+    toast(tr((d.applied||isLiveMode)?'savedBtnLiveOk':'savedBtnOk',btnIdx+1),'ok');
   }).catch(function(e){toast(tr('saveFail',e.message),'err');})
   .then(function(){setSaving(false);});
 }
@@ -1145,12 +1172,13 @@ function saveAsPreset(){
     body:JSON.stringify(payload)
   }).then(function(d){
     if(!d||d.status!=='ok')throw new Error(tr('saveReject'));
+    hasSaved=true;
     if(allPresets.indexOf(name)<0){allPresets.push(name);allPresets.sort();populateLoadSelect();}
     clearDirty();
     if(isPresetMode){
       currentPresetName=name;
       applyTargetText();
-      toast(tr('presetSaved',name),'ok');
+      toast(tr((d.applied||isLiveMode)?'presetSavedLive':'presetSaved',name),'ok');
     }else if(bindNow){
       showBanner(tr('presetBoundBanner',name,btnIdx+1));
       toast(tr('presetBoundOk',name,btnIdx+1),'ok');
