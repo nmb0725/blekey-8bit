@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Non-blocking asyncio Web configuration server and REST APIs
+# BLEKey-8Bit v3.1 — Non-blocking asyncio Web configuration server and REST APIs
 # Author: NMB | License: MIT
 
 import socket

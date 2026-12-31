@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Protocol-agnostic REST API router (shared by HTTP and Web Serial)
+# BLEKey-8Bit v3.1 — Protocol-agnostic REST API router (shared by HTTP and Web Serial)
 # Author: NMB | License: MIT
 
 import ujson

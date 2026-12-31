@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Isolated clean-heap Web config mode (never imports BLE)
+# BLEKey-8Bit v3.1 — Isolated clean-heap Web config mode (never imports BLE)
 # Author: NMB | License: MIT
 
 from machine import Pin, freq

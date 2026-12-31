@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Ref-counted 6KRO BLE HID device and deferred atomic bonding storage
+# BLEKey-8Bit v3.1 — Ref-counted 6KRO BLE HID device and deferred atomic bonding storage
 # Author: NMB | License: MIT
 
 import os

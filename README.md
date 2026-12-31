@@ -1,6 +1,6 @@
 # BLEKey-8Bit
 
-![Version](https://img.shields.io/badge/version-v3.0-2563eb)
+![Version](https://img.shields.io/badge/version-v3.1-2563eb)
 ![MCU](https://img.shields.io/badge/MCU-ESP32-0ea5e9)
 ![Firmware](https://img.shields.io/badge/MicroPython-v1.25%2B-059669)
 ![License](https://img.shields.io/badge/license-MIT-64748b)
@@ -41,13 +41,13 @@ An **ESP32 + MicroPython BLE HID keyboard & mouse macro keypad** featuring brows
 
 ## 简体中文
 
-> **版本**：v3.0 · **作者**：NMB
+> **版本**：v3.1 · **作者**：NMB
 
 ### 项目简介
 
 **BLEKey-8Bit** 将连接到 ESP32 GPIO 的物理微动/机械轴开关转换为标准蓝牙低功耗（BLE HID）键盘与鼠标信号。无需每次改动都连接数据线重刷固件：长按触发组合键即可随时进入网页控制台，修改引脚映射、切换多层按键方案或直接录制自定义键鼠宏。
 
-### 核心特性 (v3.0)
+### 核心特性 (v3.1)
 
 #### 输入与宏引擎
 - **真 6 键无冲 (6KRO) 与标准键鼠模拟**：支持常规键位、Ctrl / Shift / Alt / Win 修饰组合键、鼠标左/中/右键、相对位移及滚轮，支持多键同时按住与单键独立释放
@@ -181,7 +181,7 @@ mpremote connect COMx \
 | 常亮（配置模式） | Web 控制台已就绪并监听请求 |
 | 80 ms 急促闪烁（配置模式） | Web 服务器启动失败（请检查 `web_host` / `web_port`） |
 
-### Web REST API 参考 (v3.0)
+### Web REST API 参考 (v3.1)
 
 <details>
 <summary>点击展开完整 API 端点列表</summary>
@@ -228,8 +228,8 @@ blekey-8bit/
 ├── serial_config.py                   # 非阻塞 USB 串口实时配置服务（ASCII 分片 ACK 协议）
 ├── wifi_manager.py                    # 异步 WiFi STA 连接与 AP 热点自动兜底
 ├── web_config.py                      # 非阻塞 asyncio Web 服务器、Gzip 下发与 REST API
-├── web_config.html                    # Web 配置控制台（v3.0，离线零依赖，双语双色）
-├── macro_editor.html                  # 在线宏录制与编辑器（v3.0，离线零依赖，双语双色）
+├── web_config.html                    # Web 配置控制台（v3.1，离线零依赖，双语双色）
+├── macro_editor.html                  # 在线宏录制与编辑器（v3.1，离线零依赖，双语双色）
 ├── ble_hid_key.example.py             # BLE 配对密钥文件格式示例
 ├── blekey-8bit.py                     # 旧版固件存档（硬件定时器方案）
 ├── CODE_WIKI.md                       # 详细架构说明与开发文档
@@ -248,13 +248,13 @@ blekey-8bit/
 
 ## English
 
-> **Version**: v3.0 · **Author**: NMB
+> **Version**: v3.1 · **Author**: NMB
 
 ### Overview
 
 **BLEKey-8Bit** turns physical switches wired to an ESP32 into a **Bluetooth Low Energy (BLE HID) keyboard and mouse macro keypad**. Daily customization requires no USB cable or firmware re-flashing: hold the trigger combo at any time to launch the on-device Web Console, remap GPIO pins, manage multiple keymap layers, or record new keyboard/mouse macros right inside your browser.
 
-### Features (v3.0)
+### Features (v3.1)
 
 #### Input & Macro Engine
 - **True 6-Key Rollover (6KRO) & Mouse Emulation**: full standard key mapping, Ctrl / Shift / Alt / Win combos, mouse clicks, relative movement, and scroll wheel with independent key release
@@ -387,10 +387,10 @@ mpremote connect COMx \
 | Solid (config mode) | Web server listening |
 | 80 ms rapid blink (config mode) | Web server failed to bind (check `web_host` / `web_port`) |
 
-### Web REST API Reference (v3.0)
+### Web REST API Reference (v3.1)
 
 <details>
-<summary>Expand full v3.0 REST API endpoints</summary>
+<summary>Expand full v3.1 REST API endpoints</summary>
 
 | Endpoint | Methods | Description |
 |----------|---------|-------------|
@@ -434,8 +434,8 @@ blekey-8bit/
 ├── serial_config.py                   # Non-blocking USB Serial live config server (ASCII chunked ACK)
 ├── wifi_manager.py                    # Async WiFi STA connect + AP hotspot fallback
 ├── web_config.py                      # Non-blocking asyncio HTTP server, gzip serving & REST APIs
-├── web_config.html                    # Web configuration console (v3.0, zero-CDN, bilingual dual-theme)
-├── macro_editor.html                  # Online macro recorder & editor (v3.0, zero-CDN, bilingual dual-theme)
+├── web_config.html                    # Web configuration console (v3.1, zero-CDN, bilingual dual-theme)
+├── macro_editor.html                  # Online macro recorder & editor (v3.1, zero-CDN, bilingual dual-theme)
 ├── ble_hid_key.example.py             # Example BLE bond key file format
 ├── blekey-8bit.py                     # Legacy firmware (hardware timer version)
 ├── CODE_WIKI.md                       # Detailed architecture & developer documentation

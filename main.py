@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Lightweight boot mode dispatcher (BLE vs clean-heap Web config)
+# BLEKey-8Bit v3.1 — Lightweight boot mode dispatcher (BLE vs clean-heap Web config)
 # Author: NMB | License: MIT
 
 import os

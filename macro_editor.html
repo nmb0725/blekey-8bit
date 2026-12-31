@@ -176,7 +176,7 @@ input:focus-visible,select:focus-visible,:focus-visible{outline:2px solid var(--
     <div class="title-grp">
       <button class="btn btn-sm" onclick="goBack()" data-i18n="backBtn">← 返回</button>
       <h1 id="page-title" data-i18n="pageTitle">宏编辑器</h1>
-      <span class="pill">v3.0 · by NMB</span>
+      <span class="pill">v3.1 · by NMB</span>
       <span class="pill acc" id="target-pill">加载中...</span>
       <span class="pill warn" id="dirty-pill" data-i18n="dirty">● 未保存</span>
     </div>
@@ -290,7 +290,7 @@ input:focus-visible,select:focus-visible,:focus-visible{outline:2px solid var(--
       <button class="btn btn-pur" id="btn-save-preset" onclick="saveAsPreset()" data-i18n="savePresetBtn">保存为可复用方案</button>
     </div>
   </div>
-  <div class="foot" data-i18n="footer">BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB</div>
+  <div class="foot" data-i18n="footer">BLEKey-8bit v3.1 · ESP32 BLE HID 宏键盘 · 作者：NMB</div>
 </div>
 <div id="toast"></div>
 
@@ -298,7 +298,7 @@ input:focus-visible,select:focus-visible,:focus-visible{outline:2px solid var(--
 var LANG=document.documentElement.dataset.lang||'zh';
 var I18N={
   zh:{
-    docTitle:'BLEKey v3.0 宏编辑器',backBtn:'← 返回',pageTitle:'宏编辑器',dirty:'● 未保存',
+    docTitle:'BLEKey v3.1 宏编辑器',backBtn:'← 返回',pageTitle:'宏编辑器',dirty:'● 未保存',
     loadCardTitle:'从方案库 / 内置宏载入',loadCardHint:'可将任意已保存的自定义方案或内置宏载入下方进行复用与微调',
     loadToEditor:'载入到编辑器',loadPlaceholder:'选择方案或内置宏',grpUser:'我的自定义方案',grpBuiltIn:'内置宏',
     recTitle:'按键录制',recSubHint:'在浏览器中直接按键盘录制宏序列（零 ESP32 算力开销）',
@@ -319,7 +319,7 @@ var I18N={
     saveHintPreset:'保存后可在主控制台「按键映射」中分配给任意多个按键',
     savePresetLbl:'★ 另存为共享方案：',phPresetName:'英文/数字/_/- 如 SKILL_1',
     bindCur:'同时绑定到当前按键',savePresetBtn:'保存为可复用方案',
-    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID 宏键盘 · 作者：NMB',
+    footer:'BLEKey-8bit v3.1 · ESP32 BLE HID 宏键盘 · 作者：NMB',
     themeToLight:'切换为亮色主题',themeToDark:'切换为暗色主题',
     leaveConfirm:'有未保存的修改，确定离开吗？',reqTimeout:'请求超时',
     pickFirst:'请先选择一个方案',loadConfirm:'载入方案将覆盖当前编辑器中的事件列表，确定吗？',
@@ -354,7 +354,7 @@ var I18N={
     savePresetFail:'保存方案失败: {0}',unloadWarn:'有未保存的修改'
   },
   en:{
-    docTitle:'BLEKey v3.0 Macro Editor',backBtn:'← Back',pageTitle:'Macro Editor',dirty:'● Unsaved',
+    docTitle:'BLEKey v3.1 Macro Editor',backBtn:'← Back',pageTitle:'Macro Editor',dirty:'● Unsaved',
     loadCardTitle:'Load from Presets / Built-ins',loadCardHint:'Load any saved custom preset or built-in macro to reuse or tweak',
     loadToEditor:'Load into Editor',loadPlaceholder:'Select preset or built-in',grpUser:'My Custom Presets',grpBuiltIn:'Built-in Macros',
     recTitle:'Macro Recorder',recSubHint:'Record keyboard & mouse actions directly in browser (zero ESP32 CPU cost)',
@@ -375,7 +375,7 @@ var I18N={
     saveHintPreset:'Once saved, assign to any buttons in the Console',
     savePresetLbl:'★ Save as Shared Preset:',phPresetName:'Letters/digits/_/- e.g. SKILL_1',
     bindCur:'Also bind to current button',savePresetBtn:'Save Reusable Preset',
-    footer:'BLEKey-8bit v3.0 · ESP32 BLE HID Macro Keypad · Author: NMB',
+    footer:'BLEKey-8bit v3.1 · ESP32 BLE HID Macro Keypad · Author: NMB',
     themeToLight:'Switch to Light Theme',themeToDark:'Switch to Dark Theme',
     leaveConfirm:'You have unsaved changes. Leave anyway?',reqTimeout:'Request timeout',
     pickFirst:'Please select a preset first',loadConfirm:'Loading a preset will replace current events. Continue?',

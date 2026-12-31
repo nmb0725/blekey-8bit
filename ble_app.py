@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — BLE normal-mode firmware (6KRO HID, profiles, tap/hold, jitter, power-save)
+# BLEKey-8Bit v3.1 — BLE normal-mode firmware (6KRO HID, profiles, tap/hold, jitter, power-save)
 # Author: NMB | License: MIT
 
 from machine import Pin, freq

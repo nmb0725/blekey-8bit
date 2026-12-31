@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Atomic settings, reusable preset library, and multi-profile storage
+# BLEKey-8Bit v3.1 — Atomic settings, reusable preset library, and multi-profile storage
 # Author: NMB | License: MIT
 
 import ujson

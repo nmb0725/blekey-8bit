@@ -1,6 +1,6 @@
-# BLEKey-8Bit 项目 Code Wiki (v3.0)
+# BLEKey-8Bit 项目 Code Wiki (v3.1)
 
-> **版本**：v3.0 · **作者**：NMB
+> **版本**：v3.1 · **作者**：NMB
 
 ## 目录
 
@@ -59,8 +59,8 @@ blekey-8bit/
 ├── settings.py          # 默认配置、JSON 存储（原子写入 + 损坏备份）
 ├── wifi_manager.py      # WiFi 连接管理
 ├── web_config.py        # Web 服务器 + REST API 路由
-├── web_config.html      # Web 配置控制台（v3.0，中英双语 + 亮暗双色）
-├── macro_editor.html    # 在线宏编辑器（v3.0，录制/文本转宏，中英双语 + 亮暗双色）
+├── web_config.html      # Web 配置控制台（v3.1，中英双语 + 亮暗双色）
+├── macro_editor.html    # 在线宏编辑器（v3.1，录制/文本转宏，中英双语 + 亮暗双色）
 ├── user_macros/         # 可复用自定义方案目录（运行时生成，不跟踪 Git）
 ├── profiles/            # 多图层键位配置目录（运行时生成，不跟踪 Git）
 ├── settings.json        # 运行时生成的配置文件（自动创建）

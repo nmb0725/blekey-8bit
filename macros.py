@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — HID event model, built-in macros, and custom macro conversion
+# BLEKey-8Bit v3.1 — HID event model, built-in macros, and custom macro conversion
 # Author: NMB | License: MIT
 
 from collections import namedtuple

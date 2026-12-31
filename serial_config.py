@@ -1,4 +1,4 @@
-# BLEKey-8Bit v3.0 — Non-blocking USB Serial live config server (pure 7-bit ASCII line framing)
+# BLEKey-8Bit v3.1 — Non-blocking USB Serial live config server (pure 7-bit ASCII line framing)
 # Author: NMB | License: MIT
 
 import sys
