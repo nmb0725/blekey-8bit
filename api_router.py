@@ -6,7 +6,7 @@ import gc
 from macros import get_macro_names, get_macro_registry, custom_macro_to_dict
 from settings import (
     load_settings, save_settings, save_button_config, clear_ble_bonding,
-    list_custom_macros, load_custom_macro, save_custom_macro, delete_custom_macro,
+    list_custom_macros, load_custom_macro, save_custom_macro, save_bound_macro, delete_custom_macro,
     list_profiles, load_profile, save_profile, delete_profile, set_active_profile,
     USER_MACRO_PREFIX, DEFAULT_PROFILE
 )
@@ -320,13 +320,10 @@ def _handle_custom_macro_item(method, name, body_text, ctx):
         if not isinstance(data, dict):
             return 400, "Payload must be an object", False
         try:
-            save_custom_macro(name, data)
-            bind_btn = data.get("bind_button")
-            if bind_btn is not None:
-                save_button_config(
-                    int(bind_btn), USER_MACRO_PREFIX + name, None,
-                    profile=data.get("bind_profile")
-                )
+            if data.get("bind_button") is None:
+                save_custom_macro(name, data)
+            else:
+                save_bound_macro(name, data)
         except MemoryError:
             gc.collect()
             return 503, "Out of memory, please retry", False

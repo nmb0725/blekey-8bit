@@ -336,8 +336,7 @@ def save_settings(data):
         _atomic_write(current)
 
 
-def save_button_config(index, macro_name, custom_events=None, profile=None, hold_macro=None):
-    """仅更新单个按键的宏配置，支持指定 Profile 图层。"""
+def _prepare_button(index, macro_name, custom_events, profile, hold_macro):
     if not isinstance(macro_name, str) or not macro_name:
         raise ValueError("invalid macro name")
     if not _is_int(index):
@@ -346,44 +345,42 @@ def save_button_config(index, macro_name, custom_events=None, profile=None, hold
         raise ValueError("hold_macro cannot be CUSTOM")
     prof = profile or DEFAULT_PROFILE
     if prof == DEFAULT_PROFILE:
-        current, _ = _load_existing_settings()
-        configs = current.get("button_configs", [])
-        if index < 0 or index >= len(configs):
-            raise ValueError("button index out of range")
-        cfg = configs[index]
-        cfg["macro"] = macro_name
-        if hold_macro is not None:
-            cfg["hold_macro"] = hold_macro or "DISABLED"
-        if macro_name == "CUSTOM":
-            if custom_events is not None:
-                if not isinstance(custom_events, dict):
-                    raise ValueError("custom_events must be an object")
-                cfg["custom_events"] = custom_events
-        else:
-            cfg["custom_events"] = None
-        try:
-            _atomic_write(current)
-        except MemoryError:
-            gc.collect()
-            _atomic_write(current)
+        payload, _ = _load_existing_settings()
+        configs = payload.get("button_configs", [])
     else:
         configs = load_profile(prof)
         if configs is None:
             raise ValueError("profile not found")
-        if index < 0 or index >= len(configs):
-            raise ValueError("button index out of range")
-        cfg = configs[index]
-        cfg["macro"] = macro_name
-        if hold_macro is not None:
-            cfg["hold_macro"] = hold_macro or "DISABLED"
-        if macro_name == "CUSTOM":
-            if custom_events is not None:
-                if not isinstance(custom_events, dict):
-                    raise ValueError("custom_events must be an object")
-                cfg["custom_events"] = custom_events
-        else:
-            cfg["custom_events"] = None
-        save_profile(prof, configs)
+        payload = configs
+    if index < 0 or index >= len(configs):
+        raise ValueError("button index out of range")
+    cfg = configs[index]
+    cfg["macro"] = macro_name
+    if hold_macro is not None:
+        cfg["hold_macro"] = hold_macro or "DISABLED"
+    if macro_name != "CUSTOM":
+        cfg["custom_events"] = None
+    elif custom_events is not None:
+        if not isinstance(custom_events, dict):
+            raise ValueError("custom_events must be an object")
+        cfg["custom_events"] = custom_events
+    return prof, payload
+
+
+def _write_button(prof, payload):
+    if prof != DEFAULT_PROFILE:
+        save_profile(prof, payload)
+        return
+    try:
+        _atomic_write(payload)
+    except MemoryError:
+        gc.collect()
+        _atomic_write(payload)
+
+
+def save_button_config(index, macro_name, custom_events=None, profile=None, hold_macro=None):
+    """仅更新单个按键的宏配置，支持指定 Profile 图层。"""
+    _write_button(*_prepare_button(index, macro_name, custom_events, profile, hold_macro))
 
 
 def clear_ble_bonding():
@@ -451,7 +448,10 @@ def load_custom_macro(name):
 
 
 def save_custom_macro(name, data):
-    path = _preset_path(name)
+    _write_preset(_preset_path(name), data)
+
+
+def _write_preset(path, data):
     if not isinstance(data, dict) or not isinstance(data.get("custom_events"), list):
         raise ValueError("invalid custom macro payload")
     payload = {
@@ -467,6 +467,54 @@ def save_custom_macro(name, data):
     except MemoryError:
         gc.collect()
         _atomic_write_file(path, payload)
+
+
+def save_bound_macro(name, data):
+    path = _preset_path(name)
+    index = data["bind_button"]
+    if isinstance(index, str):
+        index = int(index)
+    profile = data.get("bind_profile")
+    if profile is not None and not isinstance(profile, str):
+        raise ValueError("invalid profile name")
+    binding = _prepare_button(index, USER_MACRO_PREFIX + name, None, profile, None)
+    # Stage outside the normal .tmp recovery path. Keep the old file on flash
+    # until the button write succeeds, without loading a second macro into RAM.
+    staged = path + ".pending"
+    backup = path + ".bak"
+    moved = installed = False
+    try:
+        _write_preset(staged, data)
+        try:
+            os.rename(path, backup)
+            moved = True
+        except OSError as exc:
+            if not exc.args or exc.args[0] != 2:  # ENOENT: new preset
+                raise
+        os.rename(staged, path)
+        installed = True
+        _sync()
+        _write_button(*binding)
+    except Exception:
+        if installed:
+            os.remove(path)
+        if moved:
+            os.rename(backup, path)
+        _sync()
+        raise
+    finally:
+        if not installed:
+            for leftover in (staged, staged + ".tmp"):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+    if moved:
+        try:
+            os.remove(backup)
+            _sync()
+        except OSError:
+            pass
 
 
 def delete_custom_macro(name):

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from tests import mp_mock
 
@@ -85,6 +86,68 @@ class TestSerialLive(unittest.TestCase):
             parts = line.split(" ", 2)
             return ("ERR", parts[1], parts[2])
         raise AssertionError("Unexpected serial reply: %r" % raw)
+
+    def test_bound_preset_validation_and_profiles(self):
+        changed = []
+        ctx = {"on_config_changed": lambda *args: changed.append(args)}
+        path = "/api/custom_macro/demo"
+        data = {"custom_events": [], "bind_button": 1}
+        for bad in ({"bind_button": 99}, {"bind_button": True}, {"bind_button": 1.5},
+                    {"bind_profile": "Missing"}, {"bind_profile": []}, {"custom_events": {}}):
+            body = json.dumps(dict(data, **bad))
+            self.assertEqual(api_router.dispatch("POST", path, body, ctx)[0], 400)
+            self.assertEqual(settings.list_custom_macros(), [])
+        self.assertEqual(changed, [])
+        settings.save_profile("Game", settings.load_profile("Default"))
+        data.update(bind_profile="Game", bind_button="1")
+        self.assertEqual(api_router.dispatch("POST", path, json.dumps(data), ctx)[0], 200)
+        self.assertEqual(settings.load_profile("Game")[1]["macro"], "USER:demo")
+        self.assertNotEqual(settings.load_profile("Default")[1]["macro"], "USER:demo")
+        data.update(bind_profile="Default", bind_button=0, jitter_ms=7)
+        self.assertEqual(api_router.dispatch("POST", path, json.dumps(data), ctx)[0], 200)
+        self.assertEqual(settings.load_profile("Default")[0]["macro"], "USER:demo")
+        self.assertEqual(settings.load_custom_macro("demo")["jitter_ms"], 7)
+        self.assertEqual(changed, [("custom_macro", "demo")] * 2)
+
+    def test_bound_preset_rolls_back_failed_binding(self):
+        changed = mock.Mock()
+        ctx = {"on_config_changed": changed}
+        settings.save_profile("Game", settings.load_profile("Default"))
+        settings.save_custom_macro("old", {"custom_events": [], "jitter_ms": 13})
+        old = settings.load_custom_macro("old")
+        for name in ("new", "old"):
+            for prof, target, error, status in (
+                ("Default", "_atomic_write", MemoryError(), 503),
+                ("Game", "save_profile", OSError("flash full"), 400),
+            ):
+                before = settings.load_profile(prof)
+                data = {"custom_events": [], "bind_button": 0, "bind_profile": prof}
+                with mock.patch.object(settings, target, side_effect=error) as write:
+                    code, _, _ = api_router.dispatch("POST", "/api/custom_macro/" + name, json.dumps(data), ctx)
+                self.assertEqual(code, status)
+                self.assertEqual(write.call_count, 2 if status == 503 else 1)
+                self.assertEqual(settings.load_profile(prof), before)
+                self.assertIsNone(settings.load_custom_macro("new"))
+                self.assertEqual(settings.load_custom_macro("old"), old)
+                self.assertEqual(os.listdir(settings.USER_MACROS_DIR), ["old.json"])
+        changed.assert_not_called()
+
+    def test_bound_preset_restores_after_install_failure(self):
+        settings.save_custom_macro("old", {"custom_events": [], "jitter_ms": 13})
+        path = settings._preset_path("old")
+        rename = os.rename
+
+        def fail_install(src, dst):
+            if src == path + ".pending":
+                raise OSError("install failed")
+            rename(src, dst)
+
+        with mock.patch.object(os, "rename", side_effect=fail_install):
+            with self.assertRaises(OSError):
+                settings.save_bound_macro("old", {"custom_events": [], "bind_button": 0})
+        self.assertEqual(os.listdir(settings.USER_MACROS_DIR), ["old.json"])
+        self.assertEqual(settings.load_custom_macro("old")["jitter_ms"], 13)
+        self.assertNotEqual(settings.load_profile("Default")[0]["macro"], "USER:old")
 
     def test_api_router_core_routes_and_callbacks(self):
         events = []
@@ -471,6 +534,95 @@ const post = body => _serialExec('/api/settings',{method:'POST',body});
   assert.deepEqual(await post('{}'), {ok:true});
   assert.deepEqual(Object.keys(serialWaiters),[]);
 })().catch(e => {console.error(e);process.exitCode=1;});
+"""
+        proc = subprocess.run(["node", "-"], input=js, encoding="utf-8", capture_output=True, timeout=5)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_serial_connection_cleanup(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "web_config.html"), encoding="utf-8") as f:
+            html = f.read()
+        js = r"""
+const assert = require('node:assert/strict');
+let port, unplug, opens=0, closes=0, readers=0, writers=0, fail, eof;
+const window={isSecureContext:true}, navigator={serial:{
+  requestPort:async()=>port, addEventListener:(name,fn)=>{unplug=fn;}
+}};
+const tr=k=>k, noop=()=>{}, toast=noop, syncSerialUi=noop, applyLang=noop,
+      setBusy=noop, closeEditorModal=noop, loadAll=noop, updateStatusPill=noop;
+function stopPinTest(){clearInterval(pinTestTimer);pinTestTimer=null;}
+const tick=()=>new Promise(r=>setImmediate(r));
+const watchdog=setTimeout(()=>{throw Error('serial cleanup stalled');},2000);
+"""
+        js += html[html.index("var transportMode="):html.index("var dirty=")]
+        js += html[html.index("function toAsciiJson"):html.index("function apiFetch(")]
+        js += r"""
+function makePort(mode){
+  return {
+    open:async()=>{opens++;}, close:async()=>{closes++;},
+    writable:{getWriter(){
+      if(mode==='locked')throw Error('locked');
+      writers++;
+      return {releaseLock(){writers--;},write(buf){
+        const line=new TextDecoder().decode(buf);
+        if(mode!=='silent'&&line.includes('/api/ping'))
+          _handleSerialLine('@@RES '+line.split(' ')[1]+' 200 {"status":"ok","live_mode":true}');
+      }};
+    }},
+    readable:{getReader(){
+      readers++;
+      return {
+        read(){return new Promise((res,rej)=>{fail=rej;eof=()=>res({done:true});});},
+        cancel(){eof();return Promise.resolve();},releaseLock(){readers--;}
+      };
+    }}
+  };
+}
+function clean(){
+  assert.equal(opens,closes);
+  assert.equal(readers+writers,0);
+  assert.equal(serialConnected||serialConnecting,false);
+  assert.equal(serialStatusTimer,null);
+  assert.equal(serialRebootTimer,null);
+  assert.equal(serialRebooting,false);
+  assert.equal(pinTestTimer,null);
+  assert.equal(serialPort,null);
+  assert.deepEqual(Object.keys(serialWaiters),[]);
+}
+(async()=>{
+  port=makePort('locked');
+  await connectSerial();
+  clean();
+  port=makePort('ok');
+  await connectSerial();
+  assert.ok(serialStatusTimer);
+  pinTestTimer=setInterval(noop,500);
+  serialRebooting=true;
+  serialRebootTimer=setTimeout(()=>{throw Error('stale reboot');},1000);
+  const pending=assert.rejects(serialFetch('/api/settings'),/serialDisconnected/);
+  await tick();
+  fail(Error('read failed'));
+  await pending;
+  await tick();
+  clean();
+  port=makePort('silent');
+  const stale=connectSerial();
+  await tick();
+  const closing=disconnectSerial(true);
+  unplug({target:port});
+  assert.equal(disconnectSerial(false),closing);
+  await closing;
+  clean();
+  port=makePort('ok');
+  await connectSerial();
+  await stale;
+  assert.equal(serialConnected,true);
+  eof();
+  await tick();
+  clean();
+  clearTimeout(watchdog);
+})().catch(e=>{console.error(e);process.exit(1);});
 """
         proc = subprocess.run(["node", "-"], input=js, encoding="utf-8", capture_output=True, timeout=5)
         self.assertEqual(proc.returncode, 0, proc.stderr)

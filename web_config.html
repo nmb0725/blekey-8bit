@@ -602,7 +602,7 @@ var M=[], CM=[], PRESETS=[], PROFILES=['Default'], S=null, TRIG=[], PSWITCH=[];
 var activeProfile='Default', curProfile='Default', curBtnConfigs=[], lastNet={ip:'--',mode:''};
 var transportMode='http', liveMode=false, bleConnected=null;
 var serialPort=null, serialReader=null, serialWriter=null, serialConnected=false, serialConnecting=false;
-var serialReadDone=null, serialRxBuf='', serialDecoder=null, serialReqSeq=1, serialWaiters={};
+var serialClosing=null, serialReadDone=null, serialRebootTimer=null, serialReqSeq=1, serialWaiters={};
 var serialQueue=Promise.resolve(), serialBusyCount=0, serialStatusTimer=null, serialRebooting=false;
 var hasSerialApi=(typeof navigator!=='undefined'&&'serial' in navigator);
 var isFileProto=(typeof location!=='undefined'&&location.protocol==='file:');
@@ -789,9 +789,13 @@ async function _serialWrite(str){
   var enc=new TextEncoder().encode(str);
   await serialWriter.write(enc);
 }
+function _isCurrentSerialWriter(writer){
+  return serialConnected&&serialWriter===writer;
+}
 async function _serialExec(url,opts,timeoutOverride){
   opts=opts||{};
   if(!serialConnected||!serialWriter)throw new Error(tr('serialNotConn'));
+  var writer=serialWriter;
   var method=(opts.method||'GET').toUpperCase();
   var bodyStr=(opts.body!==undefined&&opts.body!==null)?toAsciiJson(opts.body):'';
   if(bodyStr.length>8192)throw new Error(tr('serialTooLarge'));
@@ -800,6 +804,7 @@ async function _serialExec(url,opts,timeoutOverride){
 
   // A terminal response can replace any ACK. Only retry a lost chunk ACK.
   async function exchange(line,ack){
+    if(!_isCurrentSerialWriter(writer))throw new Error(tr('serialDisconnected'));
     var remaining=deadline-Date.now();
     if(remaining<=0)throw new Error(tr('reqTimeout'));
     var wait=ack===undefined?remaining:Math.min(4000,remaining);
@@ -846,44 +851,44 @@ async function _serialExec(url,opts,timeoutOverride){
   return data;
 }
 function serialFetch(url,opts,timeoutOverride){
+  var writer=serialWriter;
   serialBusyCount++;
-  var run=serialQueue.then(function(){return _serialExec(url,opts,timeoutOverride);});
+  var run=serialQueue.then(function(){
+    if(writer!==serialWriter)throw new Error(tr('serialDisconnected'));
+    return _serialExec(url,opts,timeoutOverride);
+  });
   serialQueue=run.then(function(){serialBusyCount--;},function(){serialBusyCount--;});
   return run;
 }
 async function _serialReadLoop(port){
-  serialDecoder=new TextDecoder();
-  serialRxBuf='';
+  var decoder=new TextDecoder(), buf='';
+  var reader=port.readable.getReader();
+  serialReader=reader;
   try{
-    while(port.readable&&serialConnected){
-      serialReader=port.readable.getReader();
-      try{
-        while(true){
-          var out=await serialReader.read();
-          if(out.done)break;
-          if(out.value){
-            serialRxBuf+=serialDecoder.decode(out.value,{stream:true});
-            var idx;
-            while((idx=serialRxBuf.indexOf('\n'))>=0){
-              var ln=serialRxBuf.slice(0,idx);
-              serialRxBuf=serialRxBuf.slice(idx+1);
-              _handleSerialLine(ln);
-            }
-            if(serialRxBuf.length>16384)serialRxBuf='';
-          }
-        }
-      }finally{
-        try{serialReader.releaseLock();}catch(e){}
-        serialReader=null;
+    while(serialConnected){
+      var out=await reader.read();
+      if(out.done||!serialConnected)break;
+      if(!out.value)continue;
+      buf+=decoder.decode(out.value,{stream:true});
+      var idx;
+      while((idx=buf.indexOf('\n'))>=0){
+        var ln=buf.slice(0,idx);
+        buf=buf.slice(idx+1);
+        _handleSerialLine(ln);
       }
+      if(buf.length>16384)buf='';
     }
-  }catch(e){}
+  }finally{
+    try{reader.releaseLock();}catch(e){}
+    serialReader=null;
+  }
 }
 async function _waitForSerialPing(maxMs){
-  var deadline=Date.now()+maxMs;
-  while(Date.now()<deadline&&serialConnected){
+  var writer=serialWriter, deadline=Date.now()+maxMs;
+  while(Date.now()<deadline&&_isCurrentSerialWriter(writer)){
     try{
       var d=await serialFetch('/api/ping',{},1200);
+      if(!_isCurrentSerialWriter(writer))return null;
       if(d&&d.status==='ok'){
         liveMode=!!d.live_mode;
         bleConnected=(typeof d.ble_connected==='boolean')?d.ble_connected:null;
@@ -914,7 +919,7 @@ function toggleSerial(){
   else connectSerial();
 }
 async function connectSerial(){
-  if(serialConnecting)return;
+  if(serialConnecting||serialConnected||serialClosing)return;
   if(!window.isSecureContext||!hasSerialApi){
     toast(tr(isFileProto||!window.isSecureContext?'serialFileHint':'serialUnsupported'),'err');
     return;
@@ -925,12 +930,17 @@ async function connectSerial(){
     var port=await navigator.serial.requestPort();
     await port.open({baudRate:115200});
     serialPort=port;
-    serialWriter=port.writable.getWriter();
+    var writer=port.writable.getWriter();
+    serialWriter=writer;
     serialConnected=true;
     transportMode='serial';
-    serialReadDone=_serialReadLoop(port);
+    serialReadDone=_serialReadLoop(port).catch(function(){});
+    serialReadDone.then(function(){
+      if(_isCurrentSerialWriter(writer))disconnectSerial(false);
+    });
     toast(tr('serialBootWait'),'');
     var pong=await _waitForSerialPing(4500);
+    if(!_isCurrentSerialWriter(writer))return;
     if(!pong){
       await disconnectSerial(true);
       toast(tr('serialTimeout'),'err');
@@ -942,27 +952,39 @@ async function connectSerial(){
     toast(tr('serialConnOk'),'ok');
     loadAll(false);
   }catch(e){
-    serialConnecting=false;
-    if(serialConnected)await disconnectSerial(true);
-    else syncSerialUi();
+    if(serialPort)await disconnectSerial(true);
+    else{serialConnecting=false;syncSerialUi();}
     if(e&&e.name!=='NotFoundError')toast(tr('serialConnFail',e.message||e),'err');
   }
 }
-async function disconnectSerial(silent){
-  _stopSerialStatusTimer();
+function disconnectSerial(silent){
+  if(serialClosing)return serialClosing;
+  if(!serialPort)return Promise.resolve();
+  serialConnected=false;
+  serialConnecting=true;
+  serialClosing=Promise.resolve().then(async function(){
+    _stopSerialStatusTimer();
+    clearTimeout(serialRebootTimer);
+    serialRebootTimer=null;
+    serialRebooting=false;
+    liveMode=false;
+    bleConnected=null;
+    _failAllSerialWaiters(tr('serialDisconnected'));
+    if(serialReader){try{await serialReader.cancel();}catch(e){}}
+    if(serialReadDone)await serialReadDone;
+    if(serialWriter){try{serialWriter.releaseLock();}catch(e){}}
+    try{await serialPort.close();}catch(e){}
+  }).finally(function(){
+    serialReadDone=serialWriter=serialPort=serialClosing=null;
+    serialConnecting=false;
+    applyLang();
+    if(!silent)toast(tr('serialDisconnected'),'warn');
+  });
   if(pinTestTimer)stopPinTest(true);
   closeEditorModal(false);
-  serialConnected=false;
-  serialConnecting=false;
-  liveMode=false;
-  bleConnected=null;
-  _failAllSerialWaiters(tr('serialDisconnected'));
-  if(serialReader){try{await serialReader.cancel();}catch(e){}}
-  if(serialReadDone){try{await serialReadDone;}catch(e){} serialReadDone=null;}
-  if(serialWriter){try{serialWriter.releaseLock();}catch(e){} serialWriter=null;}
-  if(serialPort){try{await serialPort.close();}catch(e){} serialPort=null;}
-  applyLang();
-  if(!silent)toast(tr('serialDisconnected'),'warn');
+  setBusy(false);
+  syncSerialUi();
+  return serialClosing;
 }
 if(hasSerialApi&&navigator.serial.addEventListener){
   navigator.serial.addEventListener('disconnect',function(ev){
@@ -1591,8 +1613,12 @@ function reboot(){
 }
 function pollDevice(){
   if(transportMode==='serial'){
-    setTimeout(function(){
+    if(!serialConnected)return;
+    var writer=serialWriter;
+    serialRebootTimer=setTimeout(function(){
+      serialRebootTimer=null;
       _waitForSerialPing(15000).then(function(pong){
+        if(!_isCurrentSerialWriter(writer))return;
         serialRebooting=false;
         setBusy(false);
         if(pong){
